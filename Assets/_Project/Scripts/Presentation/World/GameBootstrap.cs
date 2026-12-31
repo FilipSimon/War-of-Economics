@@ -48,9 +48,24 @@ namespace TheWarOfLogistic.Presentation.World
 
         private void Awake()
         {
+            InitializeGame();
+        }
+
+        private void InitializeGame()
+        {
+            // Clean up any stale runtime container (e.g. after Unity Editor hot-reload while in Play Mode).
+            Transform existingRoot = transform.Find("RuntimeRoot");
+            if (existingRoot != null)
+            {
+                Destroy(existingRoot.gameObject);
+            }
+
+            GameObject runtimeRoot = new GameObject("RuntimeRoot");
+            runtimeRoot.transform.SetParent(transform, false);
+
             // 1. Pure C# simulation modules.
             _eventBus = new EventBus();
-            _clock = new SimulationClock(ticksPerSecond);
+            _clock = new SimulationClock(ticksPerSecond > 0f ? ticksPerSecond : 10f);
             _worldGrid = new WorldGrid(mapWidth, mapHeight, cellSize, _eventBus);
             WorldGenerator.GenerateEuropeanForestValley(_worldGrid, worldSeed);
 
@@ -64,10 +79,12 @@ namespace TheWarOfLogistic.Presentation.World
 
             // 2. Unity World & Building views (subscribed before starter HQ spawns).
             GameObject viewGo = new GameObject("WorldGridView");
+            viewGo.transform.SetParent(runtimeRoot.transform, false);
             _gridView = viewGo.AddComponent<WorldGridView>();
             _gridView.Initialize(_worldGrid, _eventBus);
 
             GameObject buildingViewGo = new GameObject("BuildingViewManager");
+            buildingViewGo.transform.SetParent(runtimeRoot.transform, false);
             _buildingViewManager = buildingViewGo.AddComponent<BuildingViewManager>();
             _buildingViewManager.Initialize(_worldGrid, _eventBus, BuildCustomModelMap());
 
@@ -96,10 +113,12 @@ namespace TheWarOfLogistic.Presentation.World
 
             // 5. Placement controller & HUD.
             GameObject placementGo = new GameObject("BuildingPlacementController");
+            placementGo.transform.SetParent(runtimeRoot.transform, false);
             _placementController = placementGo.AddComponent<BuildingPlacementController>();
             _placementController.Initialize(_worldGrid, _gridView, _economySystem, _roadNetwork, _mainCamera);
 
             GameObject hudGo = new GameObject("GameHud");
+            hudGo.transform.SetParent(runtimeRoot.transform, false);
             _hud = hudGo.AddComponent<GameHud>();
             _hud.Initialize(_clock, _worldGrid, _gridView, _economySystem, _roadNetwork, _placementController);
 
@@ -108,6 +127,13 @@ namespace TheWarOfLogistic.Presentation.World
 
         private void Update()
         {
+            // Recover gracefully if Unity Editor hot-reloaded scripts while Play Mode stayed active.
+            if (_clock == null)
+            {
+                InitializeGame();
+                if (_clock == null) return;
+            }
+
             _clock.Advance(Time.deltaTime);
 
             Keyboard kb = Keyboard.current;
