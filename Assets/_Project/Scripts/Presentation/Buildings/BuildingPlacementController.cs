@@ -19,10 +19,10 @@ namespace TheWarOfLogistic.Presentation.Buildings
     }
 
     /// <summary>
-    /// Settlers 2-style interaction controller:
+    /// Settlers 2-style interaction controller for 2.5D isometric mode:
     /// - Clicking ANY Flag starts auto-routed road building from that Flag to another Flag or open cell.
     /// - [1] places standalone junction Flags or connects Flags.
-    /// - [2-4] places buildings with live footprint + entrance Flag preview.
+    /// - [2-4] previews the actual painted 2D building sprite + footprint highlight + entrance Flag!
     /// </summary>
     public sealed class BuildingPlacementController : MonoBehaviour
     {
@@ -34,11 +34,13 @@ namespace TheWarOfLogistic.Presentation.Buildings
         private UnityEngine.Camera _camera;
 
         private GameObject _ghostRoot;
-        private Renderer _ghostBoxRenderer;
         private Renderer _ghostFootprintRenderer;
+        private MeshRenderer _ghostSpriteRenderer;
+        private Transform _ghostSpriteTransform;
         private GameObject _ghostFlagMarker;
-        private Material _ghostMaterial;
-        private Material _ghostFlagMat;
+        private Material _ghostFootprintMaterial;
+        private Material _ghostSpriteMaterial;
+        private string _ghostLoadedBuildingId;
 
         private bool _userManualGridToggle;
 
@@ -185,7 +187,6 @@ namespace TheWarOfLogistic.Presentation.Buildings
             _logisticsView?.ClearRoadPreview();
             _gridView.UpdateHoverCursor(hovered);
 
-            // Clicking directly on ANY Flag (even in default mode!) starts auto-routed Settlers 2 road building!
             if (mouse.leftButton.wasPressedThisFrame)
             {
                 FlagNode clickedFlag = FindNearestFlag(hovered, maxManhattanRadius: 1);
@@ -204,7 +205,6 @@ namespace TheWarOfLogistic.Presentation.Buildings
 
             if (mouse.leftButton.wasPressedThisFrame)
             {
-                // If clicking an existing Flag, immediately start drawing a road from it!
                 FlagNode existingFlag = FindNearestFlag(hovered, maxManhattanRadius: 1);
                 if (existingFlag != null)
                 {
@@ -212,7 +212,6 @@ namespace TheWarOfLogistic.Presentation.Buildings
                     return;
                 }
 
-                // Otherwise place a standalone junction Flag and start drawing a road from it.
                 FlagNode created = _roadNetwork.PlaceOrGetFlag(hovered, attachedBuildingId: -1);
                 if (created != null)
                 {
@@ -226,7 +225,6 @@ namespace TheWarOfLogistic.Presentation.Buildings
             if (_ghostRoot != null) _ghostRoot.SetActive(false);
             _gridView.UpdateHoverCursor(null);
 
-            // Snap smoothly to an adjacent Flag if hovering right next to one!
             FlagNode snapFlag = FindNearestFlag(hovered, maxManhattanRadius: 1);
             GridCoord targetCoord = (snapFlag != null && snapFlag.FlagId != SelectedStartFlagId)
                 ? snapFlag.Coord
@@ -248,8 +246,6 @@ namespace TheWarOfLogistic.Presentation.Buildings
             {
                 if (_roadNetwork.TryBuildAutoRoad(SelectedStartFlagId, targetCoord, out RoadSegment seg))
                 {
-                    // If we connected to an existing building/junction Flag, finish cleanly;
-                    // if we dropped a brand-new mid-road Flag, keep chaining from the new Flag!
                     bool endedAtExistingFlag = (snapFlag != null);
                     if (endedAtExistingFlag)
                     {
@@ -279,8 +275,6 @@ namespace TheWarOfLogistic.Presentation.Buildings
             {
                 if (_economy.TryPlaceBuilding(ActiveBlueprint.BuildingId, hovered, prebuilt: false, out BuildingInstance placed))
                 {
-                    // Smooth UX: right after placing a building, select its new front Flag so the user can
-                    // immediately click another Flag (like HQ) to connect the road in 1 click!
                     if (placed != null && placed.EntranceFlagId >= 0)
                     {
                         StartRoadFromFlag(placed.EntranceFlagId);
@@ -325,7 +319,20 @@ namespace TheWarOfLogistic.Presentation.Buildings
             if (_ghostRoot == null) return;
             _ghostRoot.SetActive(true);
 
-            // Validate placement (cost is non-blocking Settlers 2 style; materials are carried from HQ once connected).
+            // Swap ghost sprite texture when switching between Woodcutter / Sawmill / Stonecutter.
+            if (_ghostLoadedBuildingId != bp.BuildingId)
+            {
+                _ghostLoadedBuildingId = bp.BuildingId;
+                string spritePath = BuildingViewManager.GetBuildingSpritePath(bp.BuildingId);
+                _ghostSpriteMaterial = IsometricSpriteUtility.CreateTransparentGhostMaterial(spritePath);
+                _ghostSpriteRenderer.sharedMaterial = _ghostSpriteMaterial;
+
+                Texture2D tex = IsometricSpriteUtility.LoadTexture(spritePath);
+                float aspect = (tex != null && tex.width > 0) ? (tex.height / (float)tex.width) : 1f;
+                float projectedW = (bp.FootprintWidth + bp.FootprintHeight) * _grid.CellSize * 0.74f;
+                _ghostSpriteTransform.localScale = new Vector3(projectedW, projectedW * aspect, 1f);
+            }
+
             LastValidation = _economy.ValidatePlacement(bp, origin, checkCost: false);
             bool valid = LastValidation == PlacementValidationResult.Valid;
 
@@ -353,23 +360,31 @@ namespace TheWarOfLogistic.Presentation.Buildings
 
             _ghostRoot.transform.position = new Vector3(cx, avgElev, cz);
             _ghostFootprintRenderer.transform.localScale = new Vector3(worldW * 0.96f, worldD * 0.96f, 1f);
-            _ghostBoxRenderer.transform.localPosition = new Vector3(0f, 1.1f, 0f);
-            _ghostBoxRenderer.transform.localScale = new Vector3(worldW * 0.80f, 2.2f, worldD * 0.80f);
 
-            // Position the entrance Flag indicator in front of the building so the player sees where the flag goes!
             GridCoord flagCoord = BuildingInstance.GetEntranceFlagCoord(origin, bp);
             _grid.GridToWorldCenter(flagCoord, out float fx, out float fz);
             float fElev = _grid.TryGetCell(flagCoord, out GridCell fCell) ? fCell.Elevation : avgElev;
-            _ghostFlagMarker.transform.position = new Vector3(fx, fElev + 0.9f, fz);
+            _ghostFlagMarker.transform.position = new Vector3(fx, fElev, fz);
 
-            Color ghostCol = valid
+            Color footCol = valid
                 ? new Color(0.24f, 0.86f, 0.36f, 0.42f)
                 : new Color(0.92f, 0.24f, 0.20f, 0.45f);
-
-            _ghostMaterial.color = ghostCol;
-            if (_ghostMaterial.HasProperty("_BaseColor"))
+            _ghostFootprintMaterial.color = footCol;
+            if (_ghostFootprintMaterial.HasProperty("_BaseColor"))
             {
-                _ghostMaterial.SetColor("_BaseColor", ghostCol);
+                _ghostFootprintMaterial.SetColor("_BaseColor", footCol);
+            }
+
+            if (_ghostSpriteMaterial != null)
+            {
+                Color spriteTint = valid
+                    ? new Color(0.75f, 1.0f, 0.78f, 0.76f)
+                    : new Color(1.0f, 0.45f, 0.42f, 0.72f);
+                _ghostSpriteMaterial.color = spriteTint;
+                if (_ghostSpriteMaterial.HasProperty("_BaseColor"))
+                {
+                    _ghostSpriteMaterial.SetColor("_BaseColor", spriteTint);
+                }
             }
         }
 
@@ -395,20 +410,15 @@ namespace TheWarOfLogistic.Presentation.Buildings
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
             if (unlit == null) unlit = Shader.Find("Unlit/Color");
 
-            _ghostMaterial = new Material(unlit);
-            if (_ghostMaterial.HasProperty("_Surface"))
+            _ghostFootprintMaterial = new Material(unlit);
+            if (_ghostFootprintMaterial.HasProperty("_Surface"))
             {
-                _ghostMaterial.SetFloat("_Surface", 1f);
-                _ghostMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                _ghostMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                _ghostMaterial.SetInt("_ZWrite", 0);
-                _ghostMaterial.renderQueue = 3005;
+                _ghostFootprintMaterial.SetFloat("_Surface", 1f);
+                _ghostFootprintMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                _ghostFootprintMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                _ghostFootprintMaterial.SetInt("_ZWrite", 0);
+                _ghostFootprintMaterial.renderQueue = 3005;
             }
-
-            _ghostFlagMat = new Material(unlit);
-            Color gold = new Color(0.98f, 0.82f, 0.20f, 0.85f);
-            _ghostFlagMat.color = gold;
-            if (_ghostFlagMat.HasProperty("_BaseColor")) _ghostFlagMat.SetColor("_BaseColor", gold);
 
             GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = "FootprintQuad";
@@ -417,24 +427,30 @@ namespace TheWarOfLogistic.Presentation.Buildings
             quad.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             Destroy(quad.GetComponent<Collider>());
             _ghostFootprintRenderer = quad.GetComponent<Renderer>();
-            _ghostFootprintRenderer.sharedMaterial = _ghostMaterial;
+            _ghostFootprintRenderer.sharedMaterial = _ghostFootprintMaterial;
             _ghostFootprintRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            box.name = "VolumePreview";
-            box.transform.SetParent(_ghostRoot.transform, false);
-            Destroy(box.GetComponent<Collider>());
-            _ghostBoxRenderer = box.GetComponent<Renderer>();
-            _ghostBoxRenderer.sharedMaterial = _ghostMaterial;
-            _ghostBoxRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // Live translucent 2.5D painted building sprite preview!
+            GameObject spriteObj = new GameObject("PaintedBuildingGhostSprite");
+            spriteObj.transform.SetParent(_ghostRoot.transform, false);
+            spriteObj.transform.localRotation = IsometricSpriteUtility.IsometricSpriteRotation;
+            MeshFilter mf = spriteObj.AddComponent<MeshFilter>();
+            mf.sharedMesh = IsometricSpriteUtility.GetBuildingDiamondQuad();
+            _ghostSpriteRenderer = spriteObj.AddComponent<MeshRenderer>();
+            _ghostSpriteRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _ghostSpriteTransform = spriteObj.transform;
 
-            _ghostFlagMarker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            _ghostFlagMarker.name = "EntranceFlagPreview";
-            _ghostFlagMarker.transform.SetParent(_ghostRoot.transform, false);
-            _ghostFlagMarker.transform.localScale = new Vector3(0.22f, 0.9f, 0.22f);
-            Destroy(_ghostFlagMarker.GetComponent<Collider>());
-            _ghostFlagMarker.GetComponent<Renderer>().sharedMaterial = _ghostFlagMat;
-            _ghostFlagMarker.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // Golden flag preview right in front of the entrance!
+            _ghostFlagMarker = IsometricSpriteUtility.CreateSpriteCard(
+                name: "EntranceFlagPreview",
+                parent: _ghostRoot.transform,
+                resourcesPath: "Sprites/Logistics/flag_selected",
+                worldWidth: 1.95f,
+                useBuildingDiamondAnchor: false,
+                sharedMaterial: true,
+                castShadows: false,
+                out _
+            );
 
             _ghostRoot.SetActive(false);
         }
