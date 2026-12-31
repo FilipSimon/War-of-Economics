@@ -114,22 +114,24 @@ namespace TheWarOfLogistic.Presentation.UI
         private void DrawStatusBanner()
         {
             string message = BuildContextMessage();
-            float w = Mathf.Min(Screen.width - 40f, 680f);
-            Rect r = new Rect((Screen.width - w) * 0.5f, Screen.height - 118f, w, 28f);
+            float w = Mathf.Min(Screen.width - 40f, 700f);
+            Rect r = new Rect((Screen.width - w) * 0.5f, Screen.height - 134f, w, 28f);
             GUI.Box(r, message, _statusStyle);
         }
 
         private void DrawBottomBuildToolbar()
         {
-            float barW = Mathf.Min(Screen.width - 24f, 780f);
-            _bottomBarRect = new Rect((Screen.width - barW) * 0.5f, Screen.height - 84f, barW, 72f);
+            float barW = Mathf.Min(Screen.width - 24f, 840f);
+            float barH = 82f;
+            float bottomMargin = 18f;
+            _bottomBarRect = new Rect((Screen.width - barW) * 0.5f, Screen.height - barH - bottomMargin, barW, barH);
             GUI.Box(_bottomBarRect, GUIContent.none, _panelStyle);
 
             float pad = 10f;
             float btnW = (barW - pad * 6f) / 5f;
-            float btnH = 54f;
+            float btnH = 62f;
             float bx = _bottomBarRect.x + pad;
-            float by = _bottomBarRect.y + 9f;
+            float by = _bottomBarRect.y + 10f;
 
             // Button 1: Dirt Road
             bool roadSelected = _placement.ActiveMode == BuildToolMode.DirtRoad;
@@ -246,6 +248,7 @@ namespace TheWarOfLogistic.Presentation.UI
                 fontSize = 12,
                 alignment = TextAnchor.MiddleCenter,
                 wordWrap = true,
+                padding = new RectOffset(4, 4, 4, 4),
                 normal = { background = _buttonBgTex, textColor = new Color(0.95f, 0.91f, 0.82f) },
                 hover = { background = _buttonActiveTex, textColor = Color.white },
                 active = { background = _buttonActiveTex, textColor = Color.white }
