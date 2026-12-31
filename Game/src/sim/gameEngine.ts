@@ -14,47 +14,72 @@ export class GameEngine {
   private accumulator = 0;
   private readonly fixedDt = 0.1;
 
-  constructor(seed = 1348, setupStarterHamlet = true) {
-    this.world = new WorldGrid(80, 80, seed);
+  constructor(seed = 1348, setupStarterSettlement = true) {
+    this.world = new WorldGrid(84, 84, seed);
     this.roads = new RoadNetwork(this.world);
     this.economy = new EconomySystem(this.world, this.roads);
 
-    // Place Headquarters castle in the central valley
     const hq = this.economy.tryPlaceBuilding('headquarters', this.world.hqStartCoord, true);
 
-    if (setupStarterHamlet && hq) {
-      this.setupLivingStarterVillage(hq.origin.x, hq.origin.y, hq.entranceFlagId);
+    if (setupStarterSettlement && hq) {
+      this.setupIdyllicStarterSettlement(hq.origin.x, hq.origin.y, hq.entranceFlagId);
     }
   }
 
-  private setupLivingStarterVillage(hx: number, hy: number, hqFlagId: number): void {
-    // Find valid spots around HQ for a lively starting Settlers-2 hamlet (Woodcutter + Sawmill + Stonecutter)
-    const wc = this.placeNear('woodcutter', hx + 5, hy - 5, 6);
-    const sm = this.placeNear('sawmill', hx - 6, hy + 2, 6);
+  private setupIdyllicStarterSettlement(hx: number, hy: number, hqFlagId: number): void {
+    // Build an organic, living Settlers-2 medieval settlement:
+    // Hrad + Dřevorubec + Lesník + Pila + Kameník + Strážnice + Rybář u řeky!
+    const wc = this.placeNear('woodcutter', hx + 6, hy - 5, 6);
+    const fr = this.placeNear('forester', hx + 9, hy - 2, 6);
+    const sm = this.placeNear('sawmill', hx - 5, hy + 1, 6);
     const sc = this.placeNear('stonecutter', hx + 6, hy + 5, 6);
+    const gh = this.placeNear('guardhouse', hx + 8, hy - 9, 6);
+    const fh = this.placeNear('fisherman', hx - 12, hy + 2, 7);
 
-    // Add a central crossroads junction flag south of HQ so roads branch naturally!
-    const junction = this.roads.placeOrGetFlag({ x: hx + 1, y: hy + 6 }, -1);
     const hqFlag = this.roads.getFlag(hqFlagId);
+    // Natural intermediate flags like a real Settlers 2 road network!
+    const eastJunc = this.roads.placeOrGetFlag({ x: hx + 5, y: hy + 2 }, -1);
+    const northEastJunc = this.roads.placeOrGetFlag({ x: hx + 6, y: hy - 2 }, -1);
+    const westJunc = this.roads.placeOrGetFlag({ x: hx - 3, y: hy + 4 }, -1);
 
-    if (hqFlag && junction) {
-      this.roads.tryBuildAutoRoad(hqFlag.id, junction.coord);
+    if (hqFlag && eastJunc) {
+      const seg = this.roads.tryBuildAutoRoad(hqFlag.id, eastJunc.coord);
+      if (seg) this.roads.upgradeRoadToCobble(seg.id); // Main castle avenue paved with cobbles!
     }
-    if (wc && hqFlag) {
-      const wf = this.roads.getFlag(wc.entranceFlagId);
-      if (wf) this.roads.tryBuildAutoRoad(hqFlag.id, wf.coord);
-    }
-    if (sm && junction) {
-      const sf = this.roads.getFlag(sm.entranceFlagId);
-      if (sf) this.roads.tryBuildAutoRoad(junction.id, sf.coord);
-    }
-    if (sc && junction) {
-      const scf = this.roads.getFlag(sc.entranceFlagId);
-      if (scf) this.roads.tryBuildAutoRoad(junction.id, scf.coord);
+    if (eastJunc && northEastJunc) this.roads.tryBuildAutoRoad(eastJunc.id, northEastJunc.coord);
+    if (hqFlag && westJunc) {
+      const seg = this.roads.tryBuildAutoRoad(hqFlag.id, westJunc.coord);
+      if (seg) this.roads.upgradeRoadToCobble(seg.id);
     }
 
-    // Warm up 12 seconds of simulation so goods & carriers are visibly flowing from frame 1!
-    for (let i = 0; i < 120; i++) {
+    if (wc && northEastJunc) {
+      const f = this.roads.getFlag(wc.entranceFlagId);
+      if (f) this.roads.tryBuildAutoRoad(northEastJunc.id, f.coord);
+    }
+    if (fr && northEastJunc) {
+      const f = this.roads.getFlag(fr.entranceFlagId);
+      if (f) this.roads.tryBuildAutoRoad(northEastJunc.id, f.coord);
+    }
+    if (gh && wc) {
+      const f1 = this.roads.getFlag(wc.entranceFlagId);
+      const f2 = this.roads.getFlag(gh.entranceFlagId);
+      if (f1 && f2) this.roads.tryBuildAutoRoad(f1.id, f2.coord);
+    }
+    if (sc && eastJunc) {
+      const f = this.roads.getFlag(sc.entranceFlagId);
+      if (f) this.roads.tryBuildAutoRoad(eastJunc.id, f.coord);
+    }
+    if (sm && westJunc) {
+      const f = this.roads.getFlag(sm.entranceFlagId);
+      if (f) this.roads.tryBuildAutoRoad(westJunc.id, f.coord);
+    }
+    if (fh && westJunc) {
+      const f = this.roads.getFlag(fh.entranceFlagId);
+      if (f) this.roads.tryBuildAutoRoad(westJunc.id, f.coord);
+    }
+
+    // Advance 18 seconds so outdoor woodcutters, foresters, stonecutters, fishermen & road carriers are all bustling!
+    for (let i = 0; i < 180; i++) {
       this.stepFixed(this.fixedDt);
     }
   }

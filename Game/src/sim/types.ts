@@ -7,22 +7,16 @@ export function coordKey(x: number, y: number): string {
   return `${x},${y}`;
 }
 
-export function sameCoord(a: GridCoord, b: GridCoord): boolean {
-  return a.x === b.x && a.y === b.y;
-}
-
 export type TerrainType =
   | 'meadow'
   | 'forest_floor'
   | 'rocky_ground'
   | 'mountain'
-  | 'water'
-  | 'dirt_road'
-  | 'cobble_road';
+  | 'water';
 
 export type ResourceNodeType = 'none' | 'timber_oak' | 'timber_spruce' | 'stone';
 
-export type ResourceId = 'timber' | 'planks' | 'stone';
+export type ResourceId = 'timber' | 'planks' | 'stone' | 'fish';
 
 export interface ResourceAmount {
   resourceId: ResourceId;
@@ -33,16 +27,20 @@ export interface GridCell {
   x: number;
   y: number;
   terrain: TerrainType;
-  elevation: number; // 0..14 (water < 0.85, meadow ~1.2..2.2, hills ~2.5..4.5, alpine mountain ~5..13)
+  elevation: number;
+  waterDepth: number;
   resourceNode: ResourceNodeType;
   resourceAmount: number;
+  treeGrowth: number; // 0.2 (newly planted sapling) .. 1.0 (mature harvestable tree)
   buildingId: number; // -1 if none
   hasRoad: boolean;
   isCobbleRoad: boolean;
+  inTerritory: boolean;
+  isBorderStone: boolean;
   decorSeed: number;
 }
 
-export type BuildingRole = 'headquarters' | 'gatherer' | 'processor';
+export type BuildingRole = 'headquarters' | 'gatherer' | 'planter' | 'processor' | 'military';
 
 export type BuildingState = 'under_construction' | 'active' | 'waiting_resources' | 'no_road';
 
@@ -56,14 +54,34 @@ export interface BuildingBlueprint {
   constructionCosts: ResourceAmount[];
   constructionSeconds: number;
   workIntervalSeconds: number;
-  gatherKind?: 'timber' | 'stone';
+  gatherKind?: 'timber' | 'stone' | 'water_fish';
   gatherRadius?: number;
+  territoryRadius?: number;
+  garrisonMax?: number;
   inputResourceId?: ResourceId;
   inputAmount?: number;
   outputResourceId?: ResourceId;
   outputAmount?: number;
+  hasChimney?: boolean;
   spritePath: string;
   buildableByPlayer: boolean;
+}
+
+export type FieldWorkerState = 'inside' | 'walking_out' | 'working' | 'walking_back';
+
+export interface FieldWorker {
+  state: FieldWorkerState;
+  wx: number;
+  wy: number;
+  startX: number;
+  startY: number;
+  targetX: number;
+  targetY: number;
+  targetCell: GridCoord | null;
+  progress: number;
+  timer: number;
+  carryingResource: ResourceId | null;
+  facingRight: boolean;
 }
 
 export interface BuildingInstance {
@@ -79,9 +97,11 @@ export interface BuildingInstance {
   inFlightInput: Record<ResourceId, number>;
   workTimer: number;
   producedCount: number;
-  productivityPct: number; // Rolling 0..100% displayed on badge
-  recentCycles: number[];  // 1 = worked, 0 = idle/waiting
+  productivityPct: number;
+  recentCycles: number[];
   connectedToHq: boolean;
+  garrisonCount: number;
+  fieldWorker: FieldWorker | null;
 }
 
 export interface GoodItem {
@@ -100,7 +120,7 @@ export interface GoodItem {
 export interface FlagNode {
   id: number;
   coord: GridCoord;
-  attachedBuildingId: number; // -1 if junction flag
+  attachedBuildingId: number;
   connectedSegmentIds: number[];
   waitingGoods: GoodItem[];
 }
@@ -111,6 +131,7 @@ export interface RoadSegment {
   flagBId: number;
   pathCells: GridCoord[];
   isCobble: boolean;
+  trafficCount: number;
   carrier: CarrierAgent;
 }
 
@@ -119,8 +140,8 @@ export type CarrierState = 'idle_center' | 'to_pickup' | 'delivering';
 export interface CarrierAgent {
   id: number;
   segmentId: number;
-  progress: number;       // 0 = flagA, 1 = flagB
-  targetProgress: number; // 0, 0.5, or 1
+  progress: number;
+  targetProgress: number;
   facingRight: boolean;
   state: CarrierState;
   carriedGood: GoodItem | null;
@@ -131,6 +152,7 @@ export interface CarrierAgent {
 export type PlacementResult =
   | 'valid'
   | 'out_of_bounds'
+  | 'outside_territory'
   | 'blocked'
   | 'slope_too_steep'
   | 'entrance_blocked';

@@ -80,6 +80,9 @@ export class RoadNetwork {
     if (!cell || cell.terrain === 'water' || cell.terrain === 'mountain' || cell.buildingId >= 0) {
       return null;
     }
+    if (attachedBuildingId < 0 && !cell.inTerritory) {
+      return null;
+    }
 
     if (attachedBuildingId >= 0 && cell.resourceNode !== 'none') {
       cell.resourceNode = 'none';
@@ -109,7 +112,13 @@ export class RoadNetwork {
     if (startFlag.coord.x === targetCoord.x && startFlag.coord.y === targetCoord.y) return null;
 
     const targetCell = this.world.tryGetCell(targetCoord.x, targetCoord.y);
-    if (!targetCell || targetCell.terrain === 'water' || targetCell.terrain === 'mountain' || targetCell.buildingId >= 0) {
+    if (
+      !targetCell ||
+      !targetCell.inTerritory ||
+      targetCell.terrain === 'water' ||
+      targetCell.terrain === 'mountain' ||
+      targetCell.buildingId >= 0
+    ) {
       return null;
     }
     if (!this.getFlagAt(targetCoord) && targetCell.resourceNode !== 'none') {
@@ -162,6 +171,7 @@ export class RoadNetwork {
       flagBId: endFlag.id,
       pathCells: path,
       isCobble: false,
+      trafficCount: 0,
       carrier
     };
 
@@ -184,8 +194,7 @@ export class RoadNetwork {
     if (!seg || seg.isCobble) return false;
     seg.isCobble = true;
     for (const c of seg.pathCells) {
-      const cell = this.world.getCell(c.x, c.y);
-      cell.isCobbleRoad = true;
+      this.world.getCell(c.x, c.y).isCobbleRoad = true;
     }
     return true;
   }
@@ -236,8 +245,7 @@ export class RoadNetwork {
         const route: number[] = [];
         let node = toFlagId;
         while (node !== fromFlagId) {
-          const segId = prevSeg.get(node)!;
-          route.push(segId);
+          route.push(prevSeg.get(node)!);
           node = prevFlag.get(node)!;
         }
         route.reverse();
@@ -252,8 +260,7 @@ export class RoadNetwork {
         if (visited.has(otherId)) continue;
         const otherFlag = this.flagsById.get(otherId)!;
 
-        // Congestion-aware Dijkstra cost (prefers cobble roads & uncongested flags)
-        const speedFactor = seg.isCobble ? 0.65 : 1.0;
+        const speedFactor = seg.isCobble ? 0.62 : 1.0;
         const edgeCost = seg.pathCells.length * speedFactor + otherFlag.waitingGoods.length * 2.2;
         const alt = bestCost + edgeCost;
         if (alt < (dist.get(otherId) ?? Infinity)) {
@@ -321,7 +328,7 @@ export class RoadNetwork {
     if (!flagA || !flagB) return;
 
     const segLengthCells = Math.max(1.5, seg.pathCells.length - 1);
-    const cellsPerSecond = seg.isCobble ? 3.5 : 2.35;
+    const cellsPerSecond = seg.isCobble ? 3.7 : 2.45;
     const progressPerSec = cellsPerSecond / segLengthCells;
 
     if (c.state === 'idle_center') {
@@ -358,11 +365,12 @@ export class RoadNetwork {
         return;
       }
 
-      // Respect destination queue limit (unless final destination flag!)
       const candidate = pickupFlag.waitingGoods[goodIdx];
       const isFinalHop = candidate.routeIndex >= candidate.routeSegmentIds.length - 1;
-      if (!isFinalHop && dropoffFlag.waitingGoods.length >= MAX_FLAG_QUEUE) {
-        return; // Wait briefly until downstream flag clears
+      if (!isFinalHop && dropoffFlag.waitingGoods.length >= MAX_FLAG_QUEUE + 3) {
+        c.state = 'idle_center';
+        c.targetProgress = 0.5;
+        return;
       }
 
       const [picked] = pickupFlag.waitingGoods.splice(goodIdx, 1);
@@ -379,6 +387,7 @@ export class RoadNetwork {
 
       const good = c.carriedGood;
       c.carriedGood = null;
+      seg.trafficCount++;
 
       if (good) {
         good.inTransit = false;
@@ -399,7 +408,6 @@ export class RoadNetwork {
         }
       }
 
-      // Immediately check for return cargo from this end before walking back to center!
       const nextJob = this.findWaitingJobForSegment(seg, flagA, flagB);
       if (nextJob) {
         c.pickupFlagId = nextJob.fromFlagId;
@@ -418,12 +426,8 @@ export class RoadNetwork {
     flagA: FlagNode,
     flagB: FlagNode
   ): { fromFlagId: number; toFlagId: number } | null {
-    const aHas = flagA.waitingGoods.some(
-      (g) => !g.inTransit && g.routeSegmentIds[g.routeIndex] === seg.id
-    );
-    const bHas = flagB.waitingGoods.some(
-      (g) => !g.inTransit && g.routeSegmentIds[g.routeIndex] === seg.id
-    );
+    const aHas = flagA.waitingGoods.some((g) => !g.inTransit && g.routeSegmentIds[g.routeIndex] === seg.id);
+    const bHas = flagB.waitingGoods.some((g) => !g.inTransit && g.routeSegmentIds[g.routeIndex] === seg.id);
 
     if (aHas && bHas) {
       return seg.carrier.progress <= 0.5
@@ -449,7 +453,7 @@ export class RoadNetwork {
   private isRoadBuildableCell(x: number, y: number, start: GridCoord, goal: GridCoord): boolean {
     if ((x === start.x && y === start.y) || (x === goal.x && y === goal.y)) return true;
     const cell = this.world.tryGetCell(x, y);
-    if (!cell) return false;
+    if (!cell || !cell.inTerritory) return false;
     if (cell.terrain === 'water' || cell.terrain === 'mountain' || cell.buildingId >= 0) return false;
     if (this.flagsByCoord.has(coordKey(x, y))) return false;
     if (cell.resourceNode !== 'none' && !cell.hasRoad) return false;

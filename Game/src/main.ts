@@ -2,10 +2,19 @@ import './ui/styles.css';
 import { gridToIso, screenToGrid, type CameraState } from './render/isoProjection.ts';
 import { MinimapRenderer } from './render/minimapRenderer.ts';
 import { loadSpriteAtlas } from './render/spriteAtlas.ts';
-import { bakePainterlyTerrain } from './render/terrainBaker.ts';
+import { bakePainterlyTerrain, loadTerrainTextures } from './render/terrainBaker.ts';
 import { WorldRenderer, type ActiveTool, type RenderInteractionState } from './render/worldRenderer.ts';
 import { GameEngine } from './sim/gameEngine.ts';
 import { GameHud } from './ui/hud.ts';
+
+const BUILDING_TOOLS = new Set<ActiveTool>([
+  'woodcutter',
+  'forester',
+  'sawmill',
+  'stonecutter',
+  'fisherman',
+  'guardhouse'
+]);
 
 async function bootstrap() {
   const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
@@ -13,12 +22,11 @@ async function bootstrap() {
   const minimapCanvas = document.getElementById('minimap-canvas') as HTMLCanvasElement;
 
   const engine = new GameEngine(1348, true);
-  const atlas = await loadSpriteAtlas();
-  const terrain = bakePainterlyTerrain(engine.world);
+  const [atlas, textures] = await Promise.all([loadSpriteAtlas(), loadTerrainTextures()]);
+  const terrain = bakePainterlyTerrain(engine.world, textures);
   const renderer = new WorldRenderer(engine, terrain, atlas);
   const minimap = new MinimapRenderer(minimapCanvas, engine, terrain);
 
-  // Center camera on our starting Headquarters valley!
   const hq = engine.economy.hqBuilding!;
   const hqCenterIso = gridToIso(
     hq.origin.x + 1.5,
@@ -26,10 +34,11 @@ async function bootstrap() {
     engine.world.sampleElevation(hq.origin.x + 1.5, hq.origin.y + 1.5)
   );
 
+  // Scenic overview zoom showing river, rolling sunlit meadows, village, dense spruce/oak woods & foothills!
   const camera: CameraState = {
-    x: hqCenterIso.x,
-    y: hqCenterIso.y + 30,
-    zoom: 1.02
+    x: hqCenterIso.x - 10,
+    y: hqCenterIso.y + 10,
+    zoom: 0.86
   };
 
   const uiState: RenderInteractionState = {
@@ -38,24 +47,26 @@ async function bootstrap() {
     selectedFlagId: null,
     selectedBuildingId: null,
     roadPreviewPath: null,
-    showGrid: false
+    showGrid: false,
+    showLabels: true
+  };
+
+  const bannerLabels: Partial<Record<ActiveTool, string>> = {
+    flag: 'Režim vlajky 🚩 — klikni do svého území pro položení křižovatkové vlajky',
+    woodcutter: 'Stavba: Dřevorubec (2 Prkna) — kácí okolní zralé stromy',
+    forester: 'Stavba: Lesník (2 Prkna) — vysazuje mladé stromky pro trvalou těžbu dřeva',
+    sawmill: 'Stavba: Pila (3 Prkna, 2 Kámen) — řeže dopravené klády na prkna',
+    stonecutter: 'Stavba: Kameník (2 Prkna) — umísti poblíž skalního ložiska',
+    fisherman: 'Stavba: Rybář (2 Prkna) — umísti blízko břehu řeky nebo jezera',
+    guardhouse: 'Stavba: Strážnice (2 Prkna, 3 Kámen) — po dostavění posune hraniční kameny tvého území',
+    upgrade_road: 'Kamenná dlažba (2 Kámen) — klikni na polní cestu pro zrychlení nosičů'
   };
 
   const updateBanner = () => {
     if (uiState.selectedFlagId !== null) {
       hud.setModeBanner('Tažení cesty z vlajky ⚑ — klikni na jinou vlajku nebo volnou louku (Pravý klik / Esc zruší)');
-    } else if (uiState.activeTool === 'flag') {
-      hud.setModeBanner('Režim vlajky 🚩 — klikni na louku pro položení křižovatkové vlajky');
-    } else if (uiState.activeTool === 'woodcutter') {
-      hud.setModeBanner('Stavba: Dřevorubec (3 Prkna) — umísti blízko lesa');
-    } else if (uiState.activeTool === 'sawmill') {
-      hud.setModeBanner('Stavba: Pila (4 Prkna, 2 Kámen) — zpracovává klády na prkna');
-    } else if (uiState.activeTool === 'stonecutter') {
-      hud.setModeBanner('Stavba: Kameník (3 Prkna) — umísti blízko skal');
-    } else if (uiState.activeTool === 'upgrade_road') {
-      hud.setModeBanner('Dlážděná cesta (2 Kámen) — klikni na polní cestu pro zrychlení nosičů');
     } else {
-      hud.setModeBanner(null);
+      hud.setModeBanner(bannerLabels[uiState.activeTool] ?? null);
     }
   };
 
@@ -77,6 +88,10 @@ async function bootstrap() {
       uiState.showGrid = !uiState.showGrid;
       hud.setGridVisible(uiState.showGrid);
     },
+    onToggleLabels: () => {
+      uiState.showLabels = !uiState.showLabels;
+      hud.setLabelsVisible(uiState.showLabels);
+    },
     onSetSpeed: (speed) => {
       engine.speedMultiplier = speed;
       hud.setSpeed(speed);
@@ -96,21 +111,19 @@ async function bootstrap() {
     }
   });
 
-  // Resize canvas crisply for Retina / HiDPI displays
   let viewW = window.innerWidth;
   let viewH = window.innerHeight;
+  let dpr = Math.min(2, window.devicePixelRatio || 1);
   const resize = () => {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.min(2, window.devicePixelRatio || 1);
     viewW = window.innerWidth;
     viewH = window.innerHeight;
     canvas.width = Math.floor(viewW * dpr);
     canvas.height = Math.floor(viewH * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
   resize();
   window.addEventListener('resize', resize);
 
-  // Camera & Mouse Input
   const keys = new Set<string>();
   let isPanning = false;
   let panStartX = 0;
@@ -124,11 +137,18 @@ async function bootstrap() {
     if (k === 'escape') {
       selectTool('select');
       hud.hideInspector();
+    } else if (k === 'tab') {
+      e.preventDefault();
+      uiState.showLabels = !uiState.showLabels;
+      hud.setLabelsVisible(uiState.showLabels);
     } else if (k === '1') selectTool('flag');
     else if (k === '2') selectTool('woodcutter');
-    else if (k === '3') selectTool('sawmill');
-    else if (k === '4') selectTool('stonecutter');
-    else if (k === '5') selectTool('upgrade_road');
+    else if (k === '3') selectTool('forester');
+    else if (k === '4') selectTool('sawmill');
+    else if (k === '5') selectTool('stonecutter');
+    else if (k === '6') selectTool('fisherman');
+    else if (k === '7') selectTool('guardhouse');
+    else if (k === '8') selectTool('upgrade_road');
     else if (k === 'g') {
       uiState.showGrid = !uiState.showGrid;
       hud.setGridVisible(uiState.showGrid);
@@ -140,12 +160,10 @@ async function bootstrap() {
   });
 
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
-
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   canvas.addEventListener('mousedown', (e) => {
     if (e.button === 2 || e.button === 1) {
-      // Right-click cancels active mode if quick click, or pans if dragged
       isPanning = true;
       panStartX = e.clientX;
       panStartY = e.clientY;
@@ -158,8 +176,7 @@ async function bootstrap() {
     const cell = screenToGrid(e.clientX, e.clientY, camera, viewW, viewH, engine.world);
     if (!cell) return;
 
-    // 1. Building placement tools
-    if (uiState.activeTool === 'woodcutter' || uiState.activeTool === 'sawmill' || uiState.activeTool === 'stonecutter') {
+    if (BUILDING_TOOLS.has(uiState.activeTool)) {
       const placed = engine.economy.tryPlaceBuilding(uiState.activeTool, cell, false);
       if (placed) {
         uiState.selectedBuildingId = placed.id;
@@ -168,7 +185,6 @@ async function bootstrap() {
       return;
     }
 
-    // 2. Standalone junction flag placement
     if (uiState.activeTool === 'flag') {
       const flag = engine.roads.placeOrGetFlag(cell, -1);
       if (flag) {
@@ -179,7 +195,6 @@ async function bootstrap() {
       return;
     }
 
-    // 3. Road cobble upgrade
     if (uiState.activeTool === 'upgrade_road') {
       const seg = engine.roads.findSegmentAtCell(cell);
       if (seg && !seg.isCobble && engine.economy.stockpile.stone >= 2) {
@@ -189,7 +204,6 @@ async function bootstrap() {
       return;
     }
 
-    // 4. Select & Settlers-2 Flag-to-Flag auto-road building!
     const clickedFlag = findFlagNearCell(engine, cell.x, cell.y);
     if (uiState.selectedFlagId !== null) {
       const target = clickedFlag ? clickedFlag.coord : cell;
@@ -201,7 +215,6 @@ async function bootstrap() {
       }
       const created = engine.roads.tryBuildAutoRoad(uiState.selectedFlagId, target);
       if (created) {
-        // Keep chaining from the newly reached destination flag for super fluid road building!
         const endFlag = engine.roads.getFlagAt(target);
         uiState.selectedFlagId = endFlag ? endFlag.id : null;
         uiState.roadPreviewPath = null;
@@ -237,10 +250,8 @@ async function bootstrap() {
 
   window.addEventListener('mousemove', (e) => {
     if (isPanning) {
-      const dx = e.clientX - panStartX;
-      const dy = e.clientY - panStartY;
-      camera.x = camStartX - dx / camera.zoom;
-      camera.y = camStartY - dy / camera.zoom;
+      camera.x = camStartX - (e.clientX - panStartX) / camera.zoom;
+      camera.y = camStartY - (e.clientY - panStartY) / camera.zoom;
       return;
     }
 
@@ -272,9 +283,8 @@ async function bootstrap() {
       e.preventDefault();
       const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
       const prevZoom = camera.zoom;
-      const nextZoom = Math.max(0.46, Math.min(2.15, prevZoom * zoomFactor));
+      const nextZoom = Math.max(0.44, Math.min(2.2, prevZoom * zoomFactor));
 
-      // Zoom smoothly toward mouse cursor
       const mx = e.clientX - viewW * 0.5;
       const my = e.clientY - viewH * 0.5;
       camera.x += mx / prevZoom - mx / nextZoom;
@@ -284,7 +294,6 @@ async function bootstrap() {
     { passive: false }
   );
 
-  // Minimap click/drag navigation
   let miniDragging = false;
   const moveCamToMini = (e: MouseEvent) => {
     const iso = minimap.minimapPointToIso(e.clientX, e.clientY);
@@ -302,7 +311,6 @@ async function bootstrap() {
     miniDragging = false;
   });
 
-  // Main 60 FPS Animation & Fixed-Timestep Simulation Loop
   let lastTs = performance.now();
   let hudTimer = 0;
 
@@ -310,15 +318,16 @@ async function bootstrap() {
     const dt = Math.min(0.1, (now - lastTs) / 1000);
     lastTs = now;
 
-    // Smooth WASD / Arrow camera pan
-    const panSpeed = 520 / camera.zoom;
+    const panSpeed = 540 / camera.zoom;
     if (keys.has('w') || keys.has('arrowup')) camera.y -= panSpeed * dt;
     if (keys.has('s') || keys.has('arrowdown')) camera.y += panSpeed * dt;
     if (keys.has('a') || keys.has('arrowleft')) camera.x -= panSpeed * dt;
     if (keys.has('d') || keys.has('arrowright')) camera.x += panSpeed * dt;
 
     engine.update(dt);
-    renderer.render(ctx, viewW, viewH, camera, uiState, now / 1000);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    renderer.render(ctx, viewW, viewH, camera, uiState, now / 1000, dt);
     minimap.render(camera, viewW, viewH);
 
     hudTimer += dt;
@@ -341,7 +350,6 @@ async function bootstrap() {
 function findFlagNearCell(engine: GameEngine, x: number, y: number) {
   const exact = engine.roads.getFlagAt({ x, y });
   if (exact) return exact;
-  // Forgiving 1-tile click radius for easy flag clicking
   for (const flag of engine.roads.allFlags) {
     if (Math.abs(flag.coord.x - x) <= 1 && Math.abs(flag.coord.y - y) <= 1) {
       return flag;

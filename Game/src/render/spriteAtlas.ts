@@ -20,8 +20,11 @@ export async function loadSpriteAtlas(): Promise<SpriteAtlas> {
   const [
     headquarters,
     woodcutter,
+    forester,
     sawmill,
     stonecutter,
+    fisherman,
+    guardhouse,
     oak0,
     oak1,
     oak2,
@@ -33,8 +36,11 @@ export async function loadSpriteAtlas(): Promise<SpriteAtlas> {
   ] = await Promise.all([
     loadImage('/sprites/buildings/headquarters.png'),
     loadImage('/sprites/buildings/woodcutter.png'),
+    loadImage('/sprites/buildings/forester.png'),
     loadImage('/sprites/buildings/sawmill.png'),
     loadImage('/sprites/buildings/stonecutter.png'),
+    loadImage('/sprites/buildings/fisherman.png'),
+    loadImage('/sprites/buildings/guardhouse.png'),
     loadImage('/sprites/environment/tree_oak.png'),
     loadImage('/sprites/environment/tree_oak_deep.png'),
     loadImage('/sprites/environment/tree_oak_warm.png'),
@@ -49,8 +55,11 @@ export async function loadSpriteAtlas(): Promise<SpriteAtlas> {
     buildings: {
       headquarters,
       woodcutter,
+      forester,
       sawmill,
-      stonecutter
+      stonecutter,
+      fisherman,
+      guardhouse
     },
     treeOak: [oak0, oak1, oak2],
     treeSpruce: [spruce0, spruce1],
