@@ -65,6 +65,14 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 
+# Headless C# SimulationRunner (keep project file, ignore build artifacts)
+!Tools/SimulationRunner/SimulationRunner.csproj
+Tools/**/bin/
+Tools/**/obj/
+
 # OS files
 .DS_Store
 Thumbs.db
+
+Tools/**/.local/
+Tools/**/.nuget/
