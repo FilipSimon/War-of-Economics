@@ -48,8 +48,8 @@ namespace TheWarOfLogistic.Presentation.Camera
             if (_cam != null)
             {
                 _cam.orthographic = true;
-                _cam.nearClipPlane = -80f;
-                _cam.farClipPlane = 400f;
+                _cam.nearClipPlane = 0.5f;
+                _cam.farClipPlane = 300f;
             }
 
             minBounds = min;

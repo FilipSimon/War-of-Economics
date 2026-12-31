@@ -176,12 +176,8 @@ namespace TheWarOfLogistic.Presentation.World
 
         private void ConfigureAtmosphere()
         {
-            // Fresh crisp European daylight (matching vibrant emerald meadow & clear sunlit river).
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.76f, 0.85f, 0.90f);
-            RenderSettings.fogStartDistance = 120f;
-            RenderSettings.fogEndDistance = 290f;
+            // Orthographic isometric view uses crisp daylight without depth fog.
+            RenderSettings.fog = false;
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.72f, 0.82f, 0.90f);
