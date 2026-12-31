@@ -3,14 +3,14 @@ Shader "Custom/PainterlyWaterURP"
     Properties
     {
         _WaterDepthMap ("Water Depth & Shore Mask (R=Depth)", 2D) = "white" {}
-        _ShallowColor ("Shallow Stream Color", Color) = (0.24, 0.62, 0.64, 0.78)
-        _DeepColor ("Deep Stream Color", Color) = (0.11, 0.34, 0.48, 0.92)
-        _FoamColor ("Shore & Ripple Foam Color", Color) = (0.94, 0.95, 0.90, 0.85)
-        _SkyReflectColor ("Sky Reflection Tint", Color) = (0.76, 0.86, 0.92, 1.0)
-        _FlowSpeed ("Flow Speed", Float) = 0.65
-        _WaveScale ("Ripple Scale", Float) = 0.75
-        _SpecularPower ("Sun Sparkle Sharpness", Float) = 96.0
-        _SpecularStrength ("Sun Sparkle Intensity", Float) = 0.95
+        _ShallowColor ("Shallow Stream Color", Color) = (0.28, 0.50, 0.48, 0.65)
+        _DeepColor ("Deep Stream Color", Color) = (0.12, 0.28, 0.36, 0.88)
+        _EdgeColor ("Subtle Shore Edge", Color) = (0.78, 0.83, 0.78, 0.32)
+        _SkyReflectColor ("Sky Reflection Tint", Color) = (0.72, 0.81, 0.84, 1.0)
+        _FlowSpeed ("Flow Speed", Float) = 0.55
+        _WaveScale ("Ripple Scale", Float) = 0.45
+        _SpecularPower ("Sun Sparkle Sharpness", Float) = 140.0
+        _SpecularStrength ("Sun Sparkle Intensity", Float) = 0.75
     }
 
     SubShader
@@ -58,7 +58,7 @@ Shader "Custom/PainterlyWaterURP"
             CBUFFER_START(UnityPerMaterial)
                 half4 _ShallowColor;
                 half4 _DeepColor;
-                half4 _FoamColor;
+                half4 _EdgeColor;
                 half4 _SkyReflectColor;
                 float _FlowSpeed;
                 float _WaveScale;
@@ -66,23 +66,38 @@ Shader "Custom/PainterlyWaterURP"
                 float _SpecularStrength;
             CBUFFER_END
 
-            float WaveHeight(float2 p, float t)
+            float Hash21(float2 p)
             {
-                float w1 = sin(p.x * 1.4 + p.y * 0.9 + t * 1.7) * 0.50;
-                float w2 = cos(p.x * 2.3 - p.y * 1.8 - t * 2.1) * 0.30;
-                float w3 = sin(p.x * 4.1 + p.y * 3.7 + t * 3.1) * 0.20;
-                return w1 + w2 + w3;
+                p = frac(p * float2(127.1, 311.7));
+                p += dot(p, p + 34.53);
+                return frac(p.x * p.y);
+            }
+
+            float ValueNoise(float2 p)
+            {
+                float2 i = floor(p);
+                float2 f = frac(p);
+                f = f * f * (3.0 - 2.0 * f);
+                float a = Hash21(i);
+                float b = Hash21(i + float2(1.0, 0.0));
+                float c = Hash21(i + float2(0.0, 1.0));
+                float d = Hash21(i + float2(1.0, 1.0));
+                return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+            }
+
+            // Organic multi-octave flowing ripple height (no regular grid or polka-dots).
+            float FbmRipples(float2 p, float t)
+            {
+                float2 p1 = p * 1.0 + float2(0.0, -t * 1.1);
+                float2 p2 = p * 2.1 + float2(t * 0.35, -t * 1.7);
+                float2 p3 = p * 4.3 + float2(-t * 0.25, -t * 2.4);
+                return ValueNoise(p1) * 0.55 + ValueNoise(p2) * 0.30 + ValueNoise(p3) * 0.15;
             }
 
             Varyings vert(Attributes IN)
             {
                 Varyings OUT;
                 float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
-
-                // Subtle organic vertex bobbing on the water surface.
-                float t = _Time.y * _FlowSpeed;
-                posWS.y += sin(posWS.x * 0.7 + posWS.z * 0.5 + t * 1.5) * 0.02;
-
                 OUT.positionWS = posWS;
                 OUT.positionHCS = TransformWorldToHClip(posWS);
                 OUT.uv = IN.uv;
@@ -92,54 +107,49 @@ Shader "Custom/PainterlyWaterURP"
 
             half4 frag(Varyings IN) : SV_Target
             {
-                // Depth mask R: 0 = dry land/bank edge, 1 = deepest channel center.
                 half depthMask = SAMPLE_TEXTURE2D(_WaterDepthMap, sampler_WaterDepthMap, IN.uv).r;
-                if (depthMask < 0.02h)
+                if (depthMask < 0.03h)
                 {
                     discard;
                 }
 
                 float t = _Time.y * _FlowSpeed;
                 float2 p = IN.positionWS.xz * _WaveScale;
-                p.y -= t * 1.15; // Flow gently downstream.
 
-                // Analytic finite-difference wave normal for crisp painterly ripples.
-                float eps = 0.08;
-                float hC = WaveHeight(p, t);
-                float hX = WaveHeight(p + float2(eps, 0.0), t);
-                float hZ = WaveHeight(p + float2(0.0, eps), t);
-                float3 normalWS = normalize(float3((hC - hX) * 0.65, 1.0, (hC - hZ) * 0.65));
+                // Finite-difference organic ripple normal.
+                float eps = 0.12;
+                float hC = FbmRipples(p, t);
+                float hX = FbmRipples(p + float2(eps, 0.0), t);
+                float hZ = FbmRipples(p + float2(0.0, eps), t);
+                float3 normalWS = normalize(float3((hC - hX) * 1.6, 1.0, (hC - hZ) * 1.6));
 
                 float3 viewDirWS = normalize(GetWorldSpaceViewDir(IN.positionWS));
                 Light mainLight = GetMainLight();
 
-                // Shallow turquoise to deep blue gradient.
-                half depthT = smoothstep(0.08h, 0.78h, depthMask);
+                // Natural clear European river gradient (translucent shallows -> rich river depth).
+                half depthT = smoothstep(0.08h, 0.72h, depthMask);
                 half4 waterCol = lerp(_ShallowColor, _DeepColor, depthT);
 
-                // Soft Fresnel sky reflection for realistic sunlit stream luster.
-                half fresnel = pow(1.0h - saturate(dot(normalWS, viewDirWS)), 3.0h);
-                half3 litWater = lerp(waterCol.rgb, _SkyReflectColor.rgb, fresnel * 0.42h);
+                // Subtle Fresnel reflection of the warm sky.
+                half fresnel = pow(1.0h - saturate(dot(normalWS, viewDirWS)), 3.5h);
+                half3 litWater = lerp(waterCol.rgb, _SkyReflectColor.rgb, fresnel * 0.36h);
 
-                // Subtle diffuse light response.
+                // Gentle directional light modulation across ripples.
                 half NdotL = saturate(dot(normalWS, mainLight.direction));
-                litWater *= lerp(0.78h, 1.12h, NdotL);
+                litWater *= lerp(0.84h, 1.12h, NdotL);
 
-                // Golden-hour sun sparkles dancing on wave crests.
+                // Crisp golden sun glints on moving ripples.
                 float3 halfVec = normalize(mainLight.direction + viewDirWS);
                 half spec = pow(saturate(dot(normalWS, halfVec)), _SpecularPower) * _SpecularStrength;
-                litWater += mainLight.color * spec;
+                litWater += mainLight.color * spec * depthT;
 
-                // Animated shoreline foam hugging the creek banks + subtle current streaks.
-                float foamWave = sin(IN.positionWS.z * 2.2 - t * 2.4 + hC * 3.0) * 0.5 + 0.5;
-                half shoreFoam = (1.0h - smoothstep(0.04h, 0.30h, depthMask)) * (0.45h + 0.55h * (half)foamWave);
-                half streakFoam = smoothstep(0.78h, 0.98h, (half)(hC * 0.5 + 0.5)) * 0.18h * depthT;
-                half totalFoam = saturate(shoreFoam + streakFoam);
-
-                half3 finalColor = lerp(litWater, _FoamColor.rgb, totalFoam * _FoamColor.a);
+                // Very thin, delicate shoreline edge (no thick white toothpaste band).
+                float edgeNoise = ValueNoise(IN.positionWS.xz * 1.6 - float2(0.0, t * 0.8));
+                half thinShore = (1.0h - smoothstep(0.03h, 0.12h, depthMask)) * (half)(0.35 + 0.65 * edgeNoise);
+                half3 finalColor = lerp(litWater, _EdgeColor.rgb, thinShore * _EdgeColor.a);
                 finalColor = MixFog(finalColor, IN.fogFactor);
 
-                half alpha = saturate(waterCol.a * smoothstep(0.02h, 0.18h, depthMask) + shoreFoam * 0.35h);
+                half alpha = waterCol.a * smoothstep(0.03h, 0.16h, depthMask);
                 return half4(finalColor, alpha);
             }
             ENDHLSL

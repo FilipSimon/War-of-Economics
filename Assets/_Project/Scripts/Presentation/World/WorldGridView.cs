@@ -761,18 +761,20 @@ namespace TheWarOfLogistic.Presentation.World
 
         private GameObject CreateFacetedBoulder(Vector3 position, bool isIron, System.Random rng)
         {
-            GameObject root = new GameObject(isIron ? "IronOutcrop_Temp" : "Boulder_Temp");
-            root.transform.position = position + new Vector3(0f, 0.10f, 0f);
+            GameObject root = new GameObject(isIron ? "IronRockCrag_Temp" : "StoneRockCrag_Temp");
+            root.transform.position = position + new Vector3(0f, 0.12f, 0f);
             root.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
 
+            // Multi-layered harvestable quarry crag so stone deposits are clearly readable from RTS camera.
             Mesh mesh = rng.NextDouble() < 0.5 ? _rockMeshA : _rockMeshB;
             Material mat = isIron ? _ironMat : _stoneMat;
-            float sx = 0.75f + (float)rng.NextDouble() * 0.65f;
-            float sy = 0.65f + (float)rng.NextDouble() * 0.55f;
-            float sz = 0.75f + (float)rng.NextDouble() * 0.65f;
+            float sx = 1.15f + (float)rng.NextDouble() * 0.70f;
+            float sy = 1.25f + (float)rng.NextDouble() * 0.95f;
+            float sz = 1.15f + (float)rng.NextDouble() * 0.70f;
 
-            AddMeshChild(root.transform, "RockMain", mesh, mat, Vector3.zero, new Vector3(sx, sy, sz));
-            AddMeshChild(root.transform, "RockSub", _rockMeshB, _stoneMat, new Vector3(0.52f, -0.08f, 0.25f), new Vector3(sx * 0.55f, sy * 0.50f, sz * 0.55f));
+            AddMeshChild(root.transform, "CragMain", mesh, mat, new Vector3(0f, sy * 0.35f, 0f), new Vector3(sx, sy, sz));
+            AddMeshChild(root.transform, "CragShoulder", _rockMeshB, _stoneMat, new Vector3(0.75f, sy * 0.22f, 0.35f), new Vector3(sx * 0.68f, sy * 0.62f, sz * 0.68f));
+            AddMeshChild(root.transform, "CragBase", _rockMeshA, mat, new Vector3(-0.62f, 0.20f, -0.40f), new Vector3(sx * 0.58f, sy * 0.45f, sz * 0.58f));
             return root;
         }
 
