@@ -222,7 +222,7 @@ namespace TheWarOfLogistic.Presentation.World
             _groundShadowMaterial = new Material(shadowShader) { name = "PainterlyContactShadowMat" };
             if (_groundShadowMaterial.HasProperty("_Color"))
             {
-                _groundShadowMaterial.SetColor("_Color", new Color(0.04f, 0.08f, 0.02f, 0.40f));
+                _groundShadowMaterial.SetColor("_Color", new Color(0.04f, 0.08f, 0.02f, 0.46f));
             }
             if (_groundShadowMaterial.HasProperty("_Softness"))
             {

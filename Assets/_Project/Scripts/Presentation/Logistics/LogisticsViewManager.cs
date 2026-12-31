@@ -332,10 +332,10 @@ namespace TheWarOfLogistic.Presentation.Logistics
             GameObject root = new GameObject($"Carrier_{carrier.CarrierId}");
             root.transform.SetParent(transform, false);
 
-            IsometricSpriteUtility.CreateGroundShadow(root.transform, 0.72f, 0.48f, new Vector3(0.08f, 0.03f, -0.08f));
+            IsometricSpriteUtility.CreateGroundShadow(root.transform, 0.50f, 0.34f, new Vector3(0.06f, 0.03f, -0.06f));
 
-            // Delicate, well-proportioned painted miniature settler (matches our 2.5D isometric scale!).
-            float settlerWidth = 0.88f;
+            // Delicate, well-proportioned painted miniature settler matching architectural door scale!
+            float settlerWidth = 0.56f;
             GameObject spriteCard = IsometricSpriteUtility.CreateSpriteCard(
                 name: "SettlerSprite",
                 parent: root.transform,
@@ -349,7 +349,7 @@ namespace TheWarOfLogistic.Presentation.Logistics
 
             GameObject anchor = new GameObject("CarryAnchor");
             anchor.transform.SetParent(root.transform, false);
-            anchor.transform.localPosition = new Vector3(0f, 0.44f, -0.14f);
+            anchor.transform.localPosition = new Vector3(0f, 0.30f, -0.10f);
 
             CarrierVisual cv = new CarrierVisual
             {
@@ -402,7 +402,7 @@ namespace TheWarOfLogistic.Presentation.Logistics
                 cv.CurrentCarryResourceId = desiredRes;
                 if (!string.IsNullOrEmpty(desiredRes) && cv.CarryAnchor != null)
                 {
-                    cv.CurrentCarryProp = CreateCargoSprite(desiredRes, cv.CarryAnchor, 0.52f);
+                    cv.CurrentCarryProp = CreateCargoSprite(desiredRes, cv.CarryAnchor, 0.40f);
                 }
             }
         }
