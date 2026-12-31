@@ -1,8 +1,11 @@
+using System.Collections.Generic;
 using TheWarOfLogistic.Combat;
 using TheWarOfLogistic.Core;
 using TheWarOfLogistic.Economy;
 using TheWarOfLogistic.Logistics;
+using TheWarOfLogistic.Presentation.Buildings;
 using TheWarOfLogistic.Presentation.Camera;
+using TheWarOfLogistic.Presentation.UI;
 using TheWarOfLogistic.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -10,9 +13,8 @@ using UnityEngine.InputSystem;
 namespace TheWarOfLogistic.Presentation.World
 {
     /// <summary>
-    /// Composition root for Phase 0 playable test scene.
-    /// Wires pure C# simulation modules (Core, World, Logistics, Economy, Combat)
-    /// to Unity Presentation (WorldGridView, RtsCameraController, debug HUD).
+    /// Composition root wiring pure C# simulation modules (Core, World, Logistics, Economy, Combat)
+    /// to Unity Presentation (WorldGridView, BuildingViewManager, BuildingPlacementController, GameHud, RTS Camera).
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -25,6 +27,12 @@ namespace TheWarOfLogistic.Presentation.World
         [Header("Simulation")]
         [SerializeField] private float ticksPerSecond = 10f;
 
+        [Header("Optional Custom 3D Building Models (Drag FBX/GLB here)")]
+        [SerializeField] private GameObject headquartersModelPrefab = null;
+        [SerializeField] private GameObject woodcutterModelPrefab = null;
+        [SerializeField] private GameObject sawmillModelPrefab = null;
+        [SerializeField] private GameObject stonecutterModelPrefab = null;
+
         private EventBus _eventBus;
         private SimulationClock _clock;
         private WorldGrid _worldGrid;
@@ -33,12 +41,14 @@ namespace TheWarOfLogistic.Presentation.World
         private CombatSystem _combatSystem;
 
         private WorldGridView _gridView;
+        private BuildingViewManager _buildingViewManager;
+        private BuildingPlacementController _placementController;
+        private GameHud _hud;
         private UnityEngine.Camera _mainCamera;
-        private GridCoord? _hoveredCoord;
 
         private void Awake()
         {
-            // 1. Initialize pure C# simulation modules (no UnityEngine dependency inside them).
+            // 1. Pure C# simulation modules.
             _eventBus = new EventBus();
             _clock = new SimulationClock(ticksPerSecond);
             _worldGrid = new WorldGrid(mapWidth, mapHeight, cellSize, _eventBus);
@@ -52,12 +62,20 @@ namespace TheWarOfLogistic.Presentation.World
             _clock.Register(_economySystem);
             _clock.Register(_combatSystem);
 
-            // 2. Build Unity View layer.
+            // 2. Unity World & Building views (subscribed before starter HQ spawns).
             GameObject viewGo = new GameObject("WorldGridView");
             _gridView = viewGo.AddComponent<WorldGridView>();
             _gridView.Initialize(_worldGrid, _eventBus);
 
-            // 3. Configure Main Camera with RTS controller.
+            GameObject buildingViewGo = new GameObject("BuildingViewManager");
+            _buildingViewManager = buildingViewGo.AddComponent<BuildingViewManager>();
+            _buildingViewManager.Initialize(_worldGrid, _eventBus, BuildCustomModelMap());
+
+            // 3. Spawn starter Headquarters & initial stockpile in the central clearing.
+            GridCoord hqOrigin = new GridCoord(mapWidth / 2 - 1, mapHeight / 2 - 3);
+            _economySystem.InitializeStartingSettlement(hqOrigin);
+
+            // 4. Configure RTS Camera.
             _mainCamera = UnityEngine.Camera.main;
             if (_mainCamera != null)
             {
@@ -76,96 +94,74 @@ namespace TheWarOfLogistic.Presentation.World
                 );
             }
 
+            // 5. Placement controller & HUD.
+            GameObject placementGo = new GameObject("BuildingPlacementController");
+            _placementController = placementGo.AddComponent<BuildingPlacementController>();
+            _placementController.Initialize(_worldGrid, _gridView, _economySystem, _roadNetwork, _mainCamera);
+
+            GameObject hudGo = new GameObject("GameHud");
+            _hud = hudGo.AddComponent<GameHud>();
+            _hud.Initialize(_clock, _worldGrid, _gridView, _economySystem, _roadNetwork, _placementController);
+
             ConfigureAtmosphere();
         }
 
         private void Update()
         {
             _clock.Advance(Time.deltaTime);
-            HandleDebugInputs();
-            UpdateMouseHoverAndRoadTest();
-        }
 
-        private void HandleDebugInputs()
-        {
             Keyboard kb = Keyboard.current;
-            if (kb == null) return;
-
-            if (kb.gKey.wasPressedThisFrame && _gridView != null)
-            {
-                _gridView.SetGridOverlayVisible(!_gridView.IsGridOverlayVisible);
-            }
-
-            if (kb.spaceKey.wasPressedThisFrame)
+            if (kb != null && kb.spaceKey.wasPressedThisFrame)
             {
                 _clock.IsPaused = !_clock.IsPaused;
             }
-            if (kb.digit1Key.wasPressedThisFrame) { _clock.IsPaused = false; _clock.SetSpeed(1f); }
-            if (kb.digit2Key.wasPressedThisFrame) { _clock.IsPaused = false; _clock.SetSpeed(2f); }
-            if (kb.digit3Key.wasPressedThisFrame) { _clock.IsPaused = false; _clock.SetSpeed(4f); }
+
+            bool pointerOverUi = false;
+            Mouse mouse = Mouse.current;
+            if (mouse != null && _hud != null)
+            {
+                pointerOverUi = _hud.IsPointerOverUi(mouse.position.ReadValue());
+            }
+
+            _placementController?.TickInput(pointerOverUi);
         }
 
-        private void UpdateMouseHoverAndRoadTest()
+        private Dictionary<string, GameObject> BuildCustomModelMap()
         {
-            if (_mainCamera == null || _gridView == null) return;
-            Mouse mouse = Mouse.current;
-            if (mouse == null) return;
-
-            Vector2 screenPos = mouse.position.ReadValue();
-            Ray ray = _mainCamera.ScreenPointToRay(screenPos);
-
-            if (_gridView.TryRaycastCell(ray, out GridCoord coord))
+            return new Dictionary<string, GameObject>
             {
-                _hoveredCoord = coord;
-                _gridView.UpdateHoverCursor(coord);
-
-                // Left-click paints a dirt road to immediately test square-grid interaction & logistics hooks.
-                if (mouse.leftButton.isPressed)
-                {
-                    _roadNetwork.TryBuildRoad(coord, TerrainType.DirtRoad);
-                }
-            }
-            else
-            {
-                _hoveredCoord = null;
-                _gridView.UpdateHoverCursor(null);
-            }
+                { "headquarters", headquartersModelPrefab },
+                { "woodcutter", woodcutterModelPrefab },
+                { "sawmill", sawmillModelPrefab },
+                { "stonecutter", stonecutterModelPrefab }
+            };
         }
 
         private void ConfigureAtmosphere()
         {
+            // Concept 2: Warm Golden-Hour Painterly Medieval atmosphere.
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.68f, 0.74f, 0.76f);
-            RenderSettings.fogStartDistance = 65f;
-            RenderSettings.fogEndDistance = 190f;
-        }
+            RenderSettings.fogColor = new Color(0.84f, 0.82f, 0.72f);
+            RenderSettings.fogStartDistance = 78f;
+            RenderSettings.fogEndDistance = 215f;
 
-        private void OnGUI()
-        {
-            GUIStyle boxStyle = new GUIStyle(GUI.skin.box)
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.66f, 0.74f, 0.82f);
+            RenderSettings.ambientEquatorColor = new Color(0.68f, 0.62f, 0.49f);
+            RenderSettings.ambientGroundColor = new Color(0.32f, 0.28f, 0.20f);
+
+            Light[] lights = FindObjectsByType<Light>();
+            for (int i = 0; i < lights.Length; i++)
             {
-                alignment = TextAnchor.UpperLeft,
-                fontSize = 13,
-                padding = new RectOffset(10, 10, 8, 8)
-            };
-
-            string speedLabel = _clock.IsPaused ? "PAUSED" : $"{_clock.SpeedMultiplier:0}x";
-            string cellInfo = "Mimo mapu";
-
-            if (_hoveredCoord.HasValue && _worldGrid.TryGetCell(_hoveredCoord.Value, out GridCell cell))
-            {
-                cellInfo = $"Policko {cell.Coord} | Teren: {cell.Terrain} | Zdroj: {cell.ResourceNode} | Stavitelne: {(cell.IsBuildable ? "Ano" : "Ne")}";
+                if (lights[i].type == LightType.Directional)
+                {
+                    lights[i].color = new Color(1.0f, 0.90f, 0.72f);
+                    lights[i].intensity = 2.2f;
+                    lights[i].transform.rotation = Quaternion.Euler(36f, -38f, 0f);
+                    break;
+                }
             }
-
-            string text =
-                $"THE WAR OF LOGISTIC  (Faze 0 - Testovaci udoli)\n" +
-                $"Simulace Tick: {_clock.CurrentTick} ({speedLabel})  |  Cesty: {_roadNetwork.RoadCellCount}\n" +
-                $"{cellInfo}\n" +
-                $"Ovladani: WASD/Sipky = pohyb | Q/E nebo Prave tlacitko = rotace | Kolecko = zoom\n" +
-                $"Akce: Levy klik = kreslit polni cestu | G = zobrazit/skryt mrizku | Space / 1-3 = rychlost";
-
-            GUI.Box(new Rect(14, 14, 620, 108), text, boxStyle);
         }
     }
 }

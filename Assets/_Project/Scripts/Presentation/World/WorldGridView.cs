@@ -6,12 +6,15 @@ using UnityEngine;
 namespace TheWarOfLogistic.Presentation.World
 {
     /// <summary>
-    /// Unity View layer for the pure-C# WorldGrid.
-    /// Renders a lit URP terrain mesh with a dynamic color map, procedural placeholder conifers/rocks,
-    /// an optional toggleable square-grid overlay, and a hover cell cursor.
+    /// Unity View layer for the pure-C# WorldGrid, styled in the chosen Concept 2 direction:
+    /// Warm Painterly Medieval (high-res painterly ground map, shimmering stream water,
+    /// faceted European oak/birch/spruce trees, angular boulders, and toggleable square grid).
     /// </summary>
     public sealed class WorldGridView : MonoBehaviour
     {
+        private const int PixelsPerCell = 8;
+        private const float WaterSurfaceElevation = 0.55f;
+
         private WorldGrid _grid;
         private EventBus _eventBus;
 
@@ -25,14 +28,27 @@ namespace TheWarOfLogistic.Presentation.World
 
         private GameObject _gridOverlayObject;
         private GameObject _hoverCursorObject;
-        private Renderer _hoverCursorRenderer;
         private Material _hoverMaterial;
+        private Material _waterMaterial;
 
-        private Material _trunkMaterial;
-        private Material _foliageDarkMaterial;
-        private Material _foliageLightMaterial;
-        private Material _stoneMaterial;
-        private Material _ironMaterial;
+        // Shared stylized procedural meshes (lightweight & instancing-friendly).
+        private Mesh _oakTrunkMesh;
+        private Mesh _birchTrunkMesh;
+        private Mesh _spruceConeMesh;
+        private Mesh _canopyMeshA;
+        private Mesh _canopyMeshB;
+        private Mesh _rockMeshA;
+        private Mesh _rockMeshB;
+
+        // Warm Painterly Medieval palette materials.
+        private Material _oakBarkMat;
+        private Material _birchBarkMat;
+        private Material _oakLeafDeepMat;
+        private Material _oakLeafWarmMat;
+        private Material _birchLeafMat;
+        private Material _spruceLeafMat;
+        private Material _stoneMat;
+        private Material _ironMat;
 
         public bool IsGridOverlayVisible => _gridOverlayObject != null && _gridOverlayObject.activeSelf;
 
@@ -41,13 +57,29 @@ namespace TheWarOfLogistic.Presentation.World
             _grid = grid;
             _eventBus = eventBus;
 
-            CreateSharedMaterials();
+            CreateSharedMeshesAndMaterials();
             BuildTerrainMesh();
+            BuildWaterPlane();
             BuildGridOverlay();
             BuildHoverCursor();
             PopulateNaturalProps();
 
             _eventBus?.Subscribe<CellChangedEvent>(OnCellChanged);
+        }
+
+        private void Update()
+        {
+            // Subtle sunlit water shimmer on the creek.
+            if (_waterMaterial != null)
+            {
+                float wave = Mathf.Sin(Time.time * 1.4f) * 0.03f;
+                Color baseWater = new Color(0.18f + wave, 0.45f + wave, 0.54f + wave * 0.5f, 0.84f);
+                _waterMaterial.color = baseWater;
+                if (_waterMaterial.HasProperty("_BaseColor"))
+                {
+                    _waterMaterial.SetColor("_BaseColor", baseWater);
+                }
+            }
         }
 
         private void OnDestroy()
@@ -75,11 +107,12 @@ namespace TheWarOfLogistic.Presentation.World
 
             _hoverCursorObject.SetActive(true);
             _grid.GridToWorldCenter(cell.Coord, out float wx, out float wz);
-            _hoverCursorObject.transform.position = new Vector3(wx, cell.Elevation + 0.08f, wz);
+            float y = Mathf.Max(cell.Elevation, WaterSurfaceElevation) + 0.07f;
+            _hoverCursorObject.transform.position = new Vector3(wx, y, wz);
 
             Color highlight = cell.IsBuildable
-                ? new Color(0.25f, 0.85f, 0.35f, 0.55f)
-                : (cell.HasRoad ? new Color(0.95f, 0.82f, 0.25f, 0.55f) : new Color(0.9f, 0.25f, 0.2f, 0.55f));
+                ? new Color(0.32f, 0.86f, 0.36f, 0.50f)
+                : (cell.HasRoad ? new Color(0.95f, 0.80f, 0.28f, 0.52f) : new Color(0.88f, 0.28f, 0.22f, 0.50f));
 
             if (_hoverMaterial != null)
             {
@@ -112,7 +145,7 @@ namespace TheWarOfLogistic.Presentation.World
             if (_grid == null || _terrainColorMap == null) return;
             GridCell cell = _grid.GetCell(evt.Coord);
 
-            _terrainColorMap.SetPixel(evt.Coord.X, evt.Coord.Z, GetTerrainColor(cell));
+            PaintCellRegion(evt.Coord.X, evt.Coord.Z);
             _terrainColorMap.Apply(false);
 
             if (cell.ResourceNode == ResourceNodeType.None && _propInstances.TryGetValue(evt.Coord, out GameObject prop))
@@ -122,22 +155,31 @@ namespace TheWarOfLogistic.Presentation.World
             }
         }
 
-        private void CreateSharedMaterials()
+        private void CreateSharedMeshesAndMaterials()
         {
+            _oakTrunkMesh = PainterlyMeshFactory.CreateTaperedCylinder(0.24f, 0.12f, 1.55f, 7);
+            _birchTrunkMesh = PainterlyMeshFactory.CreateTaperedCylinder(0.16f, 0.08f, 1.85f, 6);
+            _spruceConeMesh = PainterlyMeshFactory.CreateStylizedCone(1.0f, 1.75f, 7, 0.12f);
+            _canopyMeshA = PainterlyMeshFactory.CreateFacetedBlob(1.05f, 0.18f, 101, 0.85f);
+            _canopyMeshB = PainterlyMeshFactory.CreateFacetedBlob(0.95f, 0.22f, 207, 0.78f);
+            _rockMeshA = PainterlyMeshFactory.CreateFacetedBlob(0.85f, 0.30f, 311, 0.65f);
+            _rockMeshB = PainterlyMeshFactory.CreateFacetedBlob(0.90f, 0.34f, 419, 0.55f);
+
             Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
             if (urpLit == null) urpLit = Shader.Find("Standard");
 
-            _terrainMaterial = new Material(urpLit)
-            {
-                name = "TerrainColorMapMat"
-            };
-            SetSmoothness(_terrainMaterial, 0.12f);
+            _terrainMaterial = new Material(urpLit) { name = "PainterlyTerrainMat" };
+            SetSmoothness(_terrainMaterial, 0.08f);
 
-            _trunkMaterial = CreateColorMaterial(urpLit, new Color(0.28f, 0.19f, 0.12f), 0.08f);
-            _foliageDarkMaterial = CreateColorMaterial(urpLit, new Color(0.11f, 0.26f, 0.13f), 0.10f);
-            _foliageLightMaterial = CreateColorMaterial(urpLit, new Color(0.17f, 0.34f, 0.16f), 0.12f);
-            _stoneMaterial = CreateColorMaterial(urpLit, new Color(0.45f, 0.46f, 0.44f), 0.15f);
-            _ironMaterial = CreateColorMaterial(urpLit, new Color(0.32f, 0.28f, 0.27f), 0.35f);
+            _oakBarkMat = CreateColorMaterial(urpLit, new Color(0.32f, 0.23f, 0.15f), 0.06f);
+            _birchBarkMat = CreateColorMaterial(urpLit, new Color(0.80f, 0.77f, 0.71f), 0.10f);
+            _oakLeafDeepMat = CreateColorMaterial(urpLit, new Color(0.24f, 0.42f, 0.17f), 0.08f);
+            _oakLeafWarmMat = CreateColorMaterial(urpLit, new Color(0.36f, 0.52f, 0.19f), 0.08f);
+            _birchLeafMat = CreateColorMaterial(urpLit, new Color(0.49f, 0.61f, 0.22f), 0.10f);
+            _spruceLeafMat = CreateColorMaterial(urpLit, new Color(0.16f, 0.31f, 0.17f), 0.08f);
+
+            _stoneMat = CreateColorMaterial(urpLit, new Color(0.55f, 0.54f, 0.49f), 0.14f);
+            _ironMat = CreateColorMaterial(urpLit, new Color(0.39f, 0.34f, 0.31f), 0.38f);
         }
 
         private void BuildTerrainMesh()
@@ -146,7 +188,7 @@ namespace TheWarOfLogistic.Presentation.World
             int h = _grid.Height;
             float size = _grid.CellSize;
 
-            GameObject terrainObj = new GameObject("TerrainMesh");
+            GameObject terrainObj = new GameObject("PainterlyTerrainMesh");
             terrainObj.transform.SetParent(transform, false);
 
             _terrainMeshFilter = terrainObj.AddComponent<MeshFilter>();
@@ -205,21 +247,24 @@ namespace TheWarOfLogistic.Presentation.World
             _terrainMeshFilter.sharedMesh = mesh;
             _terrainCollider.sharedMesh = mesh;
 
-            // Build color map texture (1 pixel per grid cell with bilinear blending for smooth natural ground).
-            _terrainColorMap = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            // High-res painterly ground texture (8x8 pixels per cell) with organic brushwork variation.
+            int texW = w * PixelsPerCell;
+            int texH = h * PixelsPerCell;
+            _terrainColorMap = new Texture2D(texW, texH, TextureFormat.RGBA32, true)
             {
                 wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear
+                filterMode = FilterMode.Bilinear,
+                anisoLevel = 4
             };
 
             for (int z = 0; z < h; z++)
             {
                 for (int x = 0; x < w; x++)
                 {
-                    _terrainColorMap.SetPixel(x, z, GetTerrainColor(_grid.GetCell(x, z)));
+                    PaintCellRegion(x, z);
                 }
             }
-            _terrainColorMap.Apply(false);
+            _terrainColorMap.Apply(true);
 
             _terrainMaterial.mainTexture = _terrainColorMap;
             if (_terrainMaterial.HasProperty("_BaseMap"))
@@ -227,6 +272,127 @@ namespace TheWarOfLogistic.Presentation.World
                 _terrainMaterial.SetTexture("_BaseMap", _terrainColorMap);
             }
             renderer.sharedMaterial = _terrainMaterial;
+        }
+
+        private void PaintCellRegion(int cellX, int cellZ)
+        {
+            GridCell cell = _grid.GetCell(cellX, cellZ);
+            Color baseColor = GetPainterlyBaseColor(cell);
+
+            bool nearWater = IsAdjacentToTerrain(cellX, cellZ, TerrainType.Water);
+
+            for (int py = 0; py < PixelsPerCell; py++)
+            {
+                for (int px = 0; px < PixelsPerCell; px++)
+                {
+                    int tx = cellX * PixelsPerCell + px;
+                    int tz = cellZ * PixelsPerCell + py;
+
+                    float u = tx * 0.09f;
+                    float v = tz * 0.09f;
+
+                    // Multi-frequency painterly brush noise.
+                    float macro = Mathf.PerlinNoise(u * 0.35f + 11.2f, v * 0.35f + 4.7f);
+                    float detail = Mathf.PerlinNoise(u * 1.4f + 33.1f, v * 1.4f + 19.3f);
+                    float fleck = Mathf.PerlinNoise(u * 3.2f, v * 3.2f);
+
+                    Color c = baseColor;
+
+                    if (cell.Terrain == TerrainType.Meadow)
+                    {
+                        Color sunlitMeadow = new Color(0.49f, 0.59f, 0.25f);
+                        Color deepMeadow = new Color(0.30f, 0.44f, 0.18f);
+                        c = Color.Lerp(deepMeadow, sunlitMeadow, macro * 0.7f + detail * 0.3f);
+                        if (fleck > 0.76f)
+                        {
+                            // Warm golden wildflower/dry-grass brush accents.
+                            c = Color.Lerp(c, new Color(0.68f, 0.65f, 0.31f), 0.35f);
+                        }
+                    }
+                    else if (cell.Terrain == TerrainType.ForestFloor)
+                    {
+                        Color moss = new Color(0.24f, 0.36f, 0.16f);
+                        Color warmLitter = new Color(0.36f, 0.34f, 0.18f);
+                        c = Color.Lerp(moss, warmLitter, detail * 0.55f);
+                    }
+                    else if (cell.Terrain == TerrainType.DirtRoad)
+                    {
+                        Color sandyDirt = new Color(0.63f, 0.51f, 0.34f);
+                        Color wornRut = new Color(0.48f, 0.37f, 0.24f);
+                        c = Color.Lerp(wornRut, sandyDirt, detail * 0.65f + macro * 0.35f);
+                    }
+                    else if (cell.Terrain == TerrainType.RockyGround)
+                    {
+                        Color stoneLight = new Color(0.57f, 0.55f, 0.49f);
+                        Color stoneDark = new Color(0.41f, 0.40f, 0.36f);
+                        c = Color.Lerp(stoneDark, stoneLight, detail);
+                    }
+
+                    // Warm sandy pebble bank transition next to the stream.
+                    if (nearWater && cell.Terrain != TerrainType.Water && cell.Terrain != TerrainType.DirtRoad)
+                    {
+                        Color riverbank = new Color(0.64f, 0.57f, 0.41f);
+                        c = Color.Lerp(c, riverbank, 0.45f * (0.6f + detail * 0.4f));
+                    }
+
+                    _terrainColorMap.SetPixel(tx, tz, c);
+                }
+            }
+        }
+
+        private bool IsAdjacentToTerrain(int x, int z, TerrainType target)
+        {
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (dx == 0 && dz == 0) continue;
+                    int nx = x + dx;
+                    int nz = z + dz;
+                    if (_grid.IsInBounds(nx, nz) && _grid.GetCell(nx, nz).Terrain == target)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private void BuildWaterPlane()
+        {
+            GameObject waterObj = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            waterObj.name = "StreamWaterSurface";
+            waterObj.transform.SetParent(transform, false);
+
+            float totalW = _grid.Width * _grid.CellSize;
+            float totalH = _grid.Height * _grid.CellSize;
+            waterObj.transform.position = new Vector3(totalW * 0.5f, WaterSurfaceElevation, totalH * 0.5f);
+            waterObj.transform.localScale = new Vector3(totalW * 0.1f, 1f, totalH * 0.1f);
+
+            Collider col = waterObj.GetComponent<Collider>();
+            if (col != null) Destroy(col);
+
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit == null) urpLit = Shader.Find("Standard");
+
+            _waterMaterial = new Material(urpLit) { name = "PainterlyStreamWaterMat" };
+            Color waterColor = new Color(0.18f, 0.45f, 0.54f, 0.84f);
+            _waterMaterial.color = waterColor;
+            if (_waterMaterial.HasProperty("_BaseColor")) _waterMaterial.SetColor("_BaseColor", waterColor);
+            SetSmoothness(_waterMaterial, 0.86f);
+
+            if (_waterMaterial.HasProperty("_Surface"))
+            {
+                _waterMaterial.SetFloat("_Surface", 1f);
+                _waterMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                _waterMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                _waterMaterial.SetInt("_ZWrite", 0);
+                _waterMaterial.renderQueue = 3000;
+            }
+
+            MeshRenderer mr = waterObj.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = _waterMaterial;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private float SampleCornerElevation(int vx, int vz)
@@ -264,14 +430,15 @@ namespace TheWarOfLogistic.Presentation.World
             List<Vector3> verts = new List<Vector3>();
             List<int> indices = new List<int>();
 
-            // Horizontal and vertical line segments slightly above terrain surface.
             for (int z = 0; z <= h; z++)
             {
                 for (int x = 0; x < w; x++)
                 {
                     int i0 = verts.Count;
-                    verts.Add(new Vector3(x * size, SampleCornerElevation(x, z) + 0.05f, z * size));
-                    verts.Add(new Vector3((x + 1) * size, SampleCornerElevation(x + 1, z) + 0.05f, z * size));
+                    float y0 = Mathf.Max(SampleCornerElevation(x, z), WaterSurfaceElevation) + 0.05f;
+                    float y1 = Mathf.Max(SampleCornerElevation(x + 1, z), WaterSurfaceElevation) + 0.05f;
+                    verts.Add(new Vector3(x * size, y0, z * size));
+                    verts.Add(new Vector3((x + 1) * size, y1, z * size));
                     indices.Add(i0);
                     indices.Add(i0 + 1);
                 }
@@ -282,8 +449,10 @@ namespace TheWarOfLogistic.Presentation.World
                 for (int z = 0; z < h; z++)
                 {
                     int i0 = verts.Count;
-                    verts.Add(new Vector3(x * size, SampleCornerElevation(x, z) + 0.05f, z * size));
-                    verts.Add(new Vector3(x * size, SampleCornerElevation(x, z + 1) + 0.05f, (z + 1) * size));
+                    float y0 = Mathf.Max(SampleCornerElevation(x, z), WaterSurfaceElevation) + 0.05f;
+                    float y1 = Mathf.Max(SampleCornerElevation(x, z + 1), WaterSurfaceElevation) + 0.05f;
+                    verts.Add(new Vector3(x * size, y0, z * size));
+                    verts.Add(new Vector3(x * size, y1, (z + 1) * size));
                     indices.Add(i0);
                     indices.Add(i0 + 1);
                 }
@@ -301,13 +470,12 @@ namespace TheWarOfLogistic.Presentation.World
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
             if (unlit == null) unlit = Shader.Find("Unlit/Color");
             Material lineMat = new Material(unlit);
-            Color lineColor = new Color(1f, 1f, 1f, 0.28f);
+            Color lineColor = new Color(1f, 0.96f, 0.85f, 0.30f);
             lineMat.color = lineColor;
             if (lineMat.HasProperty("_BaseColor")) lineMat.SetColor("_BaseColor", lineColor);
             mr.sharedMaterial = lineMat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            // Hidden by default ("invisible square grid") until player toggles G or enters build mode.
             _gridOverlayObject.SetActive(false);
         }
 
@@ -322,12 +490,11 @@ namespace TheWarOfLogistic.Presentation.World
             Collider col = _hoverCursorObject.GetComponent<Collider>();
             if (col != null) Destroy(col);
 
-            _hoverCursorRenderer = _hoverCursorObject.GetComponent<Renderer>();
+            Renderer rend = _hoverCursorObject.GetComponent<Renderer>();
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
             if (unlit == null) unlit = Shader.Find("Unlit/Color");
 
             _hoverMaterial = new Material(unlit);
-            // Enable alpha transparency on URP Unlit.
             if (_hoverMaterial.HasProperty("_Surface"))
             {
                 _hoverMaterial.SetFloat("_Surface", 1f);
@@ -336,8 +503,8 @@ namespace TheWarOfLogistic.Presentation.World
                 _hoverMaterial.SetInt("_ZWrite", 0);
                 _hoverMaterial.renderQueue = 3000;
             }
-            _hoverCursorRenderer.sharedMaterial = _hoverMaterial;
-            _hoverCursorRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rend.sharedMaterial = _hoverMaterial;
+            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _hoverCursorObject.SetActive(false);
         }
 
@@ -356,18 +523,30 @@ namespace TheWarOfLogistic.Presentation.World
                     if (cell.ResourceNode == ResourceNodeType.None) continue;
 
                     _grid.GridToWorldCenter(cell.Coord, out float wx, out float wz);
-                    float jitterX = (float)(rng.NextDouble() - 0.5) * _grid.CellSize * 0.35f;
-                    float jitterZ = (float)(rng.NextDouble() - 0.5) * _grid.CellSize * 0.35f;
-                    Vector3 pos = new Vector3(wx + jitterX, cell.Elevation, wz + jitterZ);
+                    float jitterX = (float)(rng.NextDouble() - 0.5) * _grid.CellSize * 0.42f;
+                    float jitterZ = (float)(rng.NextDouble() - 0.5) * _grid.CellSize * 0.42f;
+                    Vector3 pos = new Vector3(wx + jitterX, cell.Elevation - 0.08f, wz + jitterZ);
 
                     GameObject prop = null;
                     if (cell.ResourceNode == ResourceNodeType.Timber)
                     {
-                        prop = CreatePlaceholderConifer(pos, rng);
+                        double roll = rng.NextDouble();
+                        if (roll < 0.48)
+                        {
+                            prop = CreateStylizedOak(pos, rng);
+                        }
+                        else if (roll < 0.78)
+                        {
+                            prop = CreateStylizedSpruce(pos, rng);
+                        }
+                        else
+                        {
+                            prop = CreateStylizedBirch(pos, rng);
+                        }
                     }
                     else if (cell.ResourceNode == ResourceNodeType.Stone || cell.ResourceNode == ResourceNodeType.IronOre)
                     {
-                        prop = CreatePlaceholderRock(pos, cell.ResourceNode == ResourceNodeType.IronOre, rng);
+                        prop = CreateFacetedBoulder(pos, cell.ResourceNode == ResourceNodeType.IronOre, rng);
                     }
 
                     if (prop != null)
@@ -379,68 +558,98 @@ namespace TheWarOfLogistic.Presentation.World
             }
         }
 
-        private GameObject CreatePlaceholderConifer(Vector3 position, System.Random rng)
+        private GameObject CreateStylizedOak(Vector3 position, System.Random rng)
         {
-            GameObject root = new GameObject("Tree_Placeholder");
+            GameObject root = new GameObject("Oak_Temp");
             root.transform.position = position;
-            float scale = 0.8f + (float)rng.NextDouble() * 0.55f;
+            float scale = 0.85f + (float)rng.NextDouble() * 0.55f;
             root.transform.localScale = Vector3.one * scale;
             root.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
 
-            GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            trunk.transform.SetParent(root.transform, false);
-            trunk.transform.localPosition = new Vector3(0f, 0.55f, 0f);
-            trunk.transform.localScale = new Vector3(0.24f, 0.55f, 0.24f);
-            Destroy(trunk.GetComponent<Collider>());
-            trunk.GetComponent<Renderer>().sharedMaterial = _trunkMaterial;
+            AddMeshChild(root.transform, "Trunk", _oakTrunkMesh, _oakBarkMat, Vector3.zero, Vector3.one);
 
-            Material canopyMat = rng.NextDouble() < 0.5 ? _foliageDarkMaterial : _foliageLightMaterial;
-            for (int tier = 0; tier < 3; tier++)
-            {
-                GameObject layer = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                layer.transform.SetParent(root.transform, false);
-                float y = 1.15f + tier * 0.65f;
-                float r = 1.05f - tier * 0.26f;
-                layer.transform.localPosition = new Vector3(0f, y, 0f);
-                layer.transform.localScale = new Vector3(r, 0.85f, r);
-                Destroy(layer.GetComponent<Collider>());
-                layer.GetComponent<Renderer>().sharedMaterial = canopyMat;
-            }
-
+            Material crownMat = rng.NextDouble() < 0.55 ? _oakLeafWarmMat : _oakLeafDeepMat;
+            AddMeshChild(root.transform, "CrownMain", _canopyMeshA, crownMat, new Vector3(0f, 2.05f, 0f), new Vector3(1.15f, 0.95f, 1.15f));
+            AddMeshChild(root.transform, "CrownLobe1", _canopyMeshB, _oakLeafWarmMat, new Vector3(0.55f, 1.75f, 0.35f), new Vector3(0.75f, 0.70f, 0.75f));
+            AddMeshChild(root.transform, "CrownLobe2", _canopyMeshB, _oakLeafDeepMat, new Vector3(-0.50f, 1.65f, -0.30f), new Vector3(0.72f, 0.68f, 0.72f));
             return root;
         }
 
-        private GameObject CreatePlaceholderRock(Vector3 position, bool isIron, System.Random rng)
+        private GameObject CreateStylizedBirch(Vector3 position, System.Random rng)
         {
-            GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            rock.name = isIron ? "IronOre_Placeholder" : "Stone_Placeholder";
-            rock.transform.position = position + new Vector3(0f, 0.28f, 0f);
-            rock.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
-            float sx = 0.7f + (float)rng.NextDouble() * 0.65f;
-            float sy = 0.45f + (float)rng.NextDouble() * 0.45f;
-            float sz = 0.7f + (float)rng.NextDouble() * 0.65f;
-            rock.transform.localScale = new Vector3(sx, sy, sz);
-            Destroy(rock.GetComponent<Collider>());
-            rock.GetComponent<Renderer>().sharedMaterial = isIron ? _ironMaterial : _stoneMaterial;
-            return rock;
+            GameObject root = new GameObject("Birch_Temp");
+            root.transform.position = position;
+            float scale = 0.82f + (float)rng.NextDouble() * 0.45f;
+            root.transform.localScale = Vector3.one * scale;
+            root.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+
+            AddMeshChild(root.transform, "Trunk", _birchTrunkMesh, _birchBarkMat, Vector3.zero, Vector3.one);
+            AddMeshChild(root.transform, "CrownTop", _canopyMeshB, _birchLeafMat, new Vector3(0f, 2.35f, 0f), new Vector3(0.88f, 1.05f, 0.88f));
+            AddMeshChild(root.transform, "CrownSide", _canopyMeshA, _oakLeafWarmMat, new Vector3(0.32f, 1.85f, -0.22f), new Vector3(0.62f, 0.65f, 0.62f));
+            return root;
         }
 
-        private static Color GetTerrainColor(GridCell cell)
+        private GameObject CreateStylizedSpruce(Vector3 position, System.Random rng)
+        {
+            GameObject root = new GameObject("Spruce_Temp");
+            root.transform.position = position;
+            float scale = 0.85f + (float)rng.NextDouble() * 0.60f;
+            root.transform.localScale = Vector3.one * scale;
+            root.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+
+            AddMeshChild(root.transform, "Trunk", _oakTrunkMesh, _oakBarkMat, Vector3.zero, new Vector3(0.85f, 0.75f, 0.85f));
+            AddMeshChild(root.transform, "Tier1", _spruceConeMesh, _spruceLeafMat, new Vector3(0f, 0.75f, 0f), new Vector3(1.15f, 1.00f, 1.15f));
+            AddMeshChild(root.transform, "Tier2", _spruceConeMesh, _spruceLeafMat, new Vector3(0f, 1.60f, 0f), new Vector3(0.88f, 0.92f, 0.88f));
+            AddMeshChild(root.transform, "Tier3", _spruceConeMesh, _oakLeafDeepMat, new Vector3(0f, 2.35f, 0f), new Vector3(0.60f, 0.82f, 0.60f));
+            return root;
+        }
+
+        private GameObject CreateFacetedBoulder(Vector3 position, bool isIron, System.Random rng)
+        {
+            GameObject root = new GameObject(isIron ? "IronOutcrop_Temp" : "Boulder_Temp");
+            root.transform.position = position + new Vector3(0f, 0.12f, 0f);
+            root.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+
+            Mesh mesh = rng.NextDouble() < 0.5 ? _rockMeshA : _rockMeshB;
+            Material mat = isIron ? _ironMat : _stoneMat;
+            float sx = 0.75f + (float)rng.NextDouble() * 0.65f;
+            float sy = 0.65f + (float)rng.NextDouble() * 0.55f;
+            float sz = 0.75f + (float)rng.NextDouble() * 0.65f;
+
+            AddMeshChild(root.transform, "RockMain", mesh, mat, Vector3.zero, new Vector3(sx, sy, sz));
+            AddMeshChild(root.transform, "RockSub", _rockMeshB, _stoneMat, new Vector3(0.52f, -0.08f, 0.25f), new Vector3(sx * 0.55f, sy * 0.50f, sz * 0.55f));
+            return root;
+        }
+
+        private static void AddMeshChild(Transform parent, string name, Mesh mesh, Material mat, Vector3 localPos, Vector3 localScale)
+        {
+            GameObject child = new GameObject(name);
+            child.transform.SetParent(parent, false);
+            child.transform.localPosition = localPos;
+            child.transform.localScale = localScale;
+
+            MeshFilter mf = child.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            MeshRenderer mr = child.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+        }
+
+        private static Color GetPainterlyBaseColor(GridCell cell)
         {
             switch (cell.Terrain)
             {
                 case TerrainType.Meadow:
-                    return new Color(0.32f, 0.46f, 0.22f);
+                    return new Color(0.41f, 0.54f, 0.22f);
                 case TerrainType.ForestFloor:
-                    return new Color(0.21f, 0.34f, 0.16f);
+                    return new Color(0.28f, 0.40f, 0.17f);
                 case TerrainType.RockyGround:
-                    return new Color(0.42f, 0.41f, 0.38f);
+                    return new Color(0.50f, 0.48f, 0.43f);
                 case TerrainType.Water:
-                    return new Color(0.16f, 0.36f, 0.48f);
+                    return new Color(0.32f, 0.36f, 0.29f); // Sandy/mossy riverbed visible through translucent water
                 case TerrainType.DirtRoad:
-                    return new Color(0.46f, 0.35f, 0.22f);
+                    return new Color(0.59f, 0.46f, 0.30f);
                 case TerrainType.CobbleRoad:
-                    return new Color(0.55f, 0.54f, 0.50f);
+                    return new Color(0.64f, 0.61f, 0.54f);
                 default:
                     return Color.magenta;
             }
