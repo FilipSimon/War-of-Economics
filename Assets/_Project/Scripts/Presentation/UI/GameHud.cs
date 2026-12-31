@@ -10,8 +10,8 @@ using UnityEngine;
 namespace TheWarOfLogistic.Presentation.UI
 {
     /// <summary>
-    /// Clean medieval-themed HUD displaying live resource stockpiles, simulation speed controls,
-    /// and a bottom construction toolbar with pointer-over-UI hit detection.
+    /// Clean medieval-themed HUD displaying live stockpiles, flags, carriers, simulation speed,
+    /// and a Settlers 2-style Flag/Road + Building toolbar with pointer-over-UI hit detection.
     /// </summary>
     public sealed class GameHud : MonoBehaviour
     {
@@ -53,7 +53,6 @@ namespace TheWarOfLogistic.Presentation.UI
 
         public bool IsPointerOverUi(Vector2 mouseScreenPos)
         {
-            // Convert Unity InputSystem screen coords (bottom-left origin) to OnGUI coords (top-left origin).
             Vector2 guiPos = new Vector2(mouseScreenPos.x, Screen.height - mouseScreenPos.y);
             return _topBarRect.Contains(guiPos) || _bottomBarRect.Contains(guiPos);
         }
@@ -70,7 +69,7 @@ namespace TheWarOfLogistic.Presentation.UI
 
         private void DrawTopResourceBar()
         {
-            float barW = Mathf.Min(Screen.width - 24f, 920f);
+            float barW = Mathf.Min(Screen.width - 24f, 960f);
             _topBarRect = new Rect((Screen.width - barW) * 0.5f, 12f, barW, 46f);
             GUI.Box(_topBarRect, GUIContent.none, _panelStyle);
 
@@ -79,10 +78,9 @@ namespace TheWarOfLogistic.Presentation.UI
             int stone = _economy.GetStock(ResourceIds.Stone);
 
             string resources =
-                $"  Klady: {timber}   |   Prkna: {planks}   |   Kamen: {stone}   |   Budovy: {_economy.Buildings.Count}   |   Cesty: {_roadNetwork.RoadCellCount}";
-            GUI.Label(new Rect(_topBarRect.x + 12f, _topBarRect.y + 11f, barW - 310f, 26f), resources, _labelStyle);
+                $"  Klady: {timber}  |  Prkna: {planks}  |  Kamen: {stone}  |  Budovy: {_economy.Buildings.Count}  |  Vlajky: {_roadNetwork.FlagCount}  |  Nosici: {_roadNetwork.CarrierCount}";
+            GUI.Label(new Rect(_topBarRect.x + 12f, _topBarRect.y + 11f, barW - 306f, 26f), resources, _labelStyle);
 
-            // Speed & Grid buttons on the right side of the top bar.
             float rx = _topBarRect.xMax - 292f;
             float ry = _topBarRect.y + 8f;
 
@@ -114,14 +112,14 @@ namespace TheWarOfLogistic.Presentation.UI
         private void DrawStatusBanner()
         {
             string message = BuildContextMessage();
-            float w = Mathf.Min(Screen.width - 40f, 700f);
+            float w = Mathf.Min(Screen.width - 40f, 820f);
             Rect r = new Rect((Screen.width - w) * 0.5f, Screen.height - 134f, w, 28f);
             GUI.Box(r, message, _statusStyle);
         }
 
         private void DrawBottomBuildToolbar()
         {
-            float barW = Mathf.Min(Screen.width - 24f, 840f);
+            float barW = Mathf.Min(Screen.width - 24f, 860f);
             float barH = 82f;
             float bottomMargin = 18f;
             _bottomBarRect = new Rect((Screen.width - barW) * 0.5f, Screen.height - barH - bottomMargin, barW, barH);
@@ -133,11 +131,11 @@ namespace TheWarOfLogistic.Presentation.UI
             float bx = _bottomBarRect.x + pad;
             float by = _bottomBarRect.y + 10f;
 
-            // Button 1: Dirt Road
-            bool roadSelected = _placement.ActiveMode == BuildToolMode.DirtRoad;
-            if (GUI.Button(new Rect(bx, by, btnW, btnH), "[1] Polni cesta\nZdarma", roadSelected ? _activeButtonStyle : _buttonStyle))
+            // Button 1: Settlers 2 Flag / Auto-Road
+            bool roadSelected = _placement.ActiveMode == BuildToolMode.FlagOrRoad || _placement.ActiveMode == BuildToolMode.ConnectRoadFromFlag;
+            if (GUI.Button(new Rect(bx, by, btnW, btnH), "[1] Vlajka / Cesta\nAuto-cesta A -> B", roadSelected ? _activeButtonStyle : _buttonStyle))
             {
-                _placement.SelectRoadTool();
+                _placement.SelectFlagOrRoadTool();
             }
             bx += btnW + pad;
 
@@ -157,7 +155,7 @@ namespace TheWarOfLogistic.Presentation.UI
 
             // Button 5: Cancel / Inspect
             bool inspectSelected = _placement.ActiveMode == BuildToolMode.None;
-            if (GUI.Button(new Rect(bx, by, btnW, btnH), "[Esc] Zrusit\nVyber / Kamera", inspectSelected ? _activeButtonStyle : _buttonStyle))
+            if (GUI.Button(new Rect(bx, by, btnW, btnH), "[Esc] Zrusit\nVyber / Vlajky", inspectSelected ? _activeButtonStyle : _buttonStyle))
             {
                 _placement.SelectNone();
             }
@@ -165,40 +163,64 @@ namespace TheWarOfLogistic.Presentation.UI
 
         private string BuildContextMessage()
         {
+            if (_placement.ActiveMode == BuildToolMode.ConnectRoadFromFlag)
+            {
+                if (_placement.LastRoadPreviewValid)
+                {
+                    return $"Auto-cesta z vlajky #{_placement.SelectedStartFlagId}: klikni na druhou vlajku nebo volnou zem | Pravy klik / Esc: konec";
+                }
+                return $"Auto-cesta z vlajky #{_placement.SelectedStartFlagId}: sem cesta vest nemuze (voda, les, skala nebo budova) | Pravy klik / Esc: zrusit";
+            }
+
+            if (_placement.ActiveMode == BuildToolMode.FlagOrRoad)
+            {
+                return "Vlajka / Cesta: klikni na existujici vlajku pro natazeni cesty, nebo na volnou louku pro novou vlajku | Esc: konec";
+            }
+
             if (_placement.ActiveMode == BuildToolMode.Building && _placement.ActiveBlueprint != null)
             {
                 BuildingBlueprint bp = _placement.ActiveBlueprint;
                 if (!_placement.HoveredCoord.HasValue)
                 {
-                    return $"Stavba: {bp.DisplayName} ({bp.FootprintWidth}x{bp.FootprintHeight}) - najed mysi na mapu";
+                    return $"Stavba: {bp.DisplayName} ({bp.FootprintWidth}x{bp.FootprintHeight}) - zluty sloupek ukazuje misto vlajky pred vchodem";
                 }
 
                 switch (_placement.LastValidation)
                 {
                     case PlacementValidationResult.Valid:
-                        return $"Levy klik: postavit {bp.DisplayName} na {_placement.HoveredCoord.Value} | Pravy klik / Esc: zrusit";
-                    case PlacementValidationResult.InsufficientResources:
-                        return $"Nelze postavit {bp.DisplayName}: nedostatek surovin ({FormatCost(bp)})";
+                        return $"Levy klik: polozit {bp.DisplayName} (po polozeni hned spoj vlajku s Hradem) | Pravy klik / Esc: zrusit";
+                    case PlacementValidationResult.EntranceFlagBlocked:
+                        return $"Nelze postavit {bp.DisplayName}: pred vchodem neni misto pro vlajku";
                     case PlacementValidationResult.SlopeTooSteep:
                         return $"Nelze postavit {bp.DisplayName}: prilis strmy teren";
                     case PlacementValidationResult.BlockedByTerrainOrObject:
-                        return $"Nelze postavit {bp.DisplayName}: misto je obsazene (les, skala, voda nebo budova)";
+                        return $"Nelze postavit {bp.DisplayName}: misto je obsazene (les, skala, voda, cesta nebo budova)";
                     default:
                         return $"Nelze postavit {bp.DisplayName} na toto misto";
                 }
             }
 
-            if (_placement.ActiveMode == BuildToolMode.DirtRoad)
+            int unconnected = _economy.CountUnconnectedBuildings();
+            if (unconnected > 0)
             {
-                return "Rezim cesty: drz levy klik pro kresleni polni cesty | Pravy klik / Esc: konec";
+                return $"Tip: {unconnected} budova ceka na pripojeni! Klikni na vlajku budovy a pak na vlajku Hradu (nosic hned vyrazi se surovinami).";
             }
 
-            if (_placement.HoveredCoord.HasValue && _world.TryGetCell(_placement.HoveredCoord.Value, out GridCell cell))
+            if (_placement.HoveredCoord.HasValue)
             {
-                return $"Policko {cell.Coord} | Teren: {cell.Terrain} | Zdroj: {cell.ResourceNode} ({cell.ResourceAmount}) | WASD pohyb, Q/E nebo pravy klik rotace";
+                FlagNode hoveredFlag = _roadNetwork.GetFlagAt(_placement.HoveredCoord.Value);
+                if (hoveredFlag != null)
+                {
+                    return $"Vlajka #{hoveredFlag.FlagId} (ceka zbozi: {hoveredFlag.WaitingGoods.Count}/{FlagNode.MaxQueuedGoods}) - KLIKNI pro automaticke natazeni cesty!";
+                }
+
+                if (_world.TryGetCell(_placement.HoveredCoord.Value, out GridCell cell))
+                {
+                    return $"Policko {cell.Coord} | Teren: {cell.Terrain} | Zdroj: {cell.ResourceNode} | Klikni na libovolnou vlajku pro natazeni cesty";
+                }
             }
 
-            return "Vyber budovu dole [1-4] | Kamera: WASD pohyb, Q/E nebo pravy klik rotace, kolecko zoom";
+            return "Klikni na libovolnou vlajku pro cestu A -> B | Budovy: [2] Drevorubec, [3] Pila, [4] Kamenik";
         }
 
         private static string FormatCost(BuildingBlueprint bp)

@@ -101,22 +101,6 @@ namespace TheWarOfLogistic.World
             PlaceStoneQuarryCluster(grid, cx - 12, cz + 11, 3.8f, rng, includeIron: true);
             PlaceStoneQuarryCluster(grid, cx + 2, cz + 14, 3.2f, rng, includeIron: false);
             PlaceStoneQuarryCluster(grid, cx + 19, cz - 6, 4.0f, rng, includeIron: true);
-
-            // Short starter dirt road leading out of the central clearing.
-            for (int i = -4; i <= 4; i++)
-            {
-                GridCoord c = new GridCoord(cx + i, cz);
-                if (grid.IsInBounds(c))
-                {
-                    GridCell cell = grid.GetCell(c);
-                    if (cell.Terrain != TerrainType.Water)
-                    {
-                        cell.Terrain = TerrainType.DirtRoad;
-                        cell.ResourceNode = ResourceNodeType.None;
-                        cell.ResourceAmount = 0;
-                    }
-                }
-            }
         }
 
         private static void PlaceStoneQuarryCluster(WorldGrid grid, int centerX, int centerZ, float radius, Random rng, bool includeIron)

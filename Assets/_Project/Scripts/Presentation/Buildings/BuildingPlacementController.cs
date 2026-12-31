@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using TheWarOfLogistic.Core;
 using TheWarOfLogistic.Economy;
 using TheWarOfLogistic.Logistics;
+using TheWarOfLogistic.Presentation.Logistics;
 using TheWarOfLogistic.Presentation.World;
 using TheWarOfLogistic.World;
 using UnityEngine;
@@ -11,13 +13,16 @@ namespace TheWarOfLogistic.Presentation.Buildings
     public enum BuildToolMode
     {
         None = 0,
-        DirtRoad = 1,
-        Building = 2
+        FlagOrRoad = 1,
+        ConnectRoadFromFlag = 2,
+        Building = 3
     }
 
     /// <summary>
-    /// Handles interactive square-grid placement for roads and buildings with a live
-    /// color-coded 3D footprint ghost preview and automatic grid visibility.
+    /// Settlers 2-style interaction controller:
+    /// - Clicking ANY Flag starts auto-routed road building from that Flag to another Flag or open cell.
+    /// - [1] places standalone junction Flags or connects Flags.
+    /// - [2-4] places buildings with live footprint + entrance Flag preview.
     /// </summary>
     public sealed class BuildingPlacementController : MonoBehaviour
     {
@@ -25,26 +30,38 @@ namespace TheWarOfLogistic.Presentation.Buildings
         private WorldGridView _gridView;
         private EconomySystem _economy;
         private RoadNetwork _roadNetwork;
+        private LogisticsViewManager _logisticsView;
         private UnityEngine.Camera _camera;
 
         private GameObject _ghostRoot;
         private Renderer _ghostBoxRenderer;
         private Renderer _ghostFootprintRenderer;
+        private GameObject _ghostFlagMarker;
         private Material _ghostMaterial;
+        private Material _ghostFlagMat;
 
         private bool _userManualGridToggle;
 
         public BuildToolMode ActiveMode { get; private set; } = BuildToolMode.None;
         public BuildingBlueprint ActiveBlueprint { get; private set; }
+        public int SelectedStartFlagId { get; private set; } = -1;
         public GridCoord? HoveredCoord { get; private set; }
         public PlacementValidationResult LastValidation { get; private set; } = PlacementValidationResult.Valid;
+        public bool LastRoadPreviewValid { get; private set; }
 
-        public void Initialize(WorldGrid grid, WorldGridView gridView, EconomySystem economy, RoadNetwork roadNetwork, UnityEngine.Camera cam)
+        public void Initialize(
+            WorldGrid grid,
+            WorldGridView gridView,
+            EconomySystem economy,
+            RoadNetwork roadNetwork,
+            LogisticsViewManager logisticsView,
+            UnityEngine.Camera cam)
         {
             _grid = grid;
             _gridView = gridView;
             _economy = economy;
             _roadNetwork = roadNetwork;
+            _logisticsView = logisticsView;
             _camera = cam;
 
             BuildGhostPreviewObject();
@@ -54,15 +71,33 @@ namespace TheWarOfLogistic.Presentation.Buildings
         {
             ActiveMode = BuildToolMode.None;
             ActiveBlueprint = null;
-            if (_ghostRoot != null) _ghostRoot.SetActive(false);
+            SelectedStartFlagId = -1;
+            HideAllPreviews();
             SyncGridOverlay();
         }
 
-        public void SelectRoadTool()
+        public void SelectFlagOrRoadTool()
         {
-            ActiveMode = BuildToolMode.DirtRoad;
+            ActiveMode = BuildToolMode.FlagOrRoad;
             ActiveBlueprint = null;
+            SelectedStartFlagId = -1;
+            HideAllPreviews();
+            SyncGridOverlay();
+        }
+
+        public void StartRoadFromFlag(int flagId)
+        {
+            if (_roadNetwork.GetFlag(flagId) == null)
+            {
+                SelectNone();
+                return;
+            }
+
+            ActiveMode = BuildToolMode.ConnectRoadFromFlag;
+            ActiveBlueprint = null;
+            SelectedStartFlagId = flagId;
             if (_ghostRoot != null) _ghostRoot.SetActive(false);
+            _logisticsView?.SetSelectedFlag(flagId);
             SyncGridOverlay();
         }
 
@@ -77,6 +112,9 @@ namespace TheWarOfLogistic.Presentation.Buildings
 
             ActiveMode = BuildToolMode.Building;
             ActiveBlueprint = bp;
+            SelectedStartFlagId = -1;
+            _logisticsView?.SetSelectedFlag(-1);
+            _logisticsView?.ClearRoadPreview();
             SyncGridOverlay();
         }
 
@@ -94,7 +132,6 @@ namespace TheWarOfLogistic.Presentation.Buildings
             Mouse mouse = Mouse.current;
             if (mouse == null) return;
 
-            // Right-click cancels active build tool (only on initial press, without interfering with camera drag when in None mode).
             if (ActiveMode != BuildToolMode.None && mouse.rightButton.wasPressedThisFrame)
             {
                 SelectNone();
@@ -106,6 +143,7 @@ namespace TheWarOfLogistic.Presentation.Buildings
                 HoveredCoord = null;
                 _gridView.UpdateHoverCursor(null);
                 if (_ghostRoot != null) _ghostRoot.SetActive(false);
+                _logisticsView?.ClearRoadPreview();
                 return;
             }
 
@@ -115,43 +153,158 @@ namespace TheWarOfLogistic.Presentation.Buildings
                 HoveredCoord = null;
                 _gridView.UpdateHoverCursor(null);
                 if (_ghostRoot != null) _ghostRoot.SetActive(false);
+                _logisticsView?.ClearRoadPreview();
                 return;
             }
 
             HoveredCoord = hovered;
 
-            if (ActiveMode == BuildToolMode.Building && ActiveBlueprint != null)
+            switch (ActiveMode)
             {
-                _gridView.UpdateHoverCursor(null);
-                UpdateBuildingGhost(hovered, ActiveBlueprint);
+                case BuildToolMode.Building:
+                    HandleBuildingMode(hovered, mouse);
+                    break;
 
-                if (mouse.leftButton.wasPressedThisFrame)
+                case BuildToolMode.ConnectRoadFromFlag:
+                    HandleConnectRoadMode(hovered, mouse);
+                    break;
+
+                case BuildToolMode.FlagOrRoad:
+                    HandleFlagOrRoadMode(hovered, mouse);
+                    break;
+
+                default:
+                    HandleInspectMode(hovered, mouse);
+                    break;
+            }
+        }
+
+        private void HandleInspectMode(GridCoord hovered, Mouse mouse)
+        {
+            if (_ghostRoot != null) _ghostRoot.SetActive(false);
+            _logisticsView?.ClearRoadPreview();
+            _gridView.UpdateHoverCursor(hovered);
+
+            // Clicking directly on ANY Flag (even in default mode!) starts auto-routed Settlers 2 road building!
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                FlagNode clickedFlag = FindNearestFlag(hovered, maxManhattanRadius: 1);
+                if (clickedFlag != null)
                 {
-                    if (_economy.TryPlaceBuilding(ActiveBlueprint.BuildingId, hovered, prebuilt: false, out _))
-                    {
-                        // Keep tool selected if player can still afford another; otherwise return to inspect mode.
-                        if (!_economy.CanAfford(ActiveBlueprint))
-                        {
-                            SelectNone();
-                        }
-                    }
+                    StartRoadFromFlag(clickedFlag.FlagId);
                 }
             }
-            else if (ActiveMode == BuildToolMode.DirtRoad)
-            {
-                if (_ghostRoot != null) _ghostRoot.SetActive(false);
-                _gridView.UpdateHoverCursor(hovered);
+        }
 
-                if (mouse.leftButton.isPressed)
+        private void HandleFlagOrRoadMode(GridCoord hovered, Mouse mouse)
+        {
+            if (_ghostRoot != null) _ghostRoot.SetActive(false);
+            _logisticsView?.ClearRoadPreview();
+            _gridView.UpdateHoverCursor(hovered);
+
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                // If clicking an existing Flag, immediately start drawing a road from it!
+                FlagNode existingFlag = FindNearestFlag(hovered, maxManhattanRadius: 1);
+                if (existingFlag != null)
                 {
-                    _roadNetwork.TryBuildRoad(hovered, TerrainType.DirtRoad);
+                    StartRoadFromFlag(existingFlag.FlagId);
+                    return;
                 }
+
+                // Otherwise place a standalone junction Flag and start drawing a road from it.
+                FlagNode created = _roadNetwork.PlaceOrGetFlag(hovered, attachedBuildingId: -1);
+                if (created != null)
+                {
+                    StartRoadFromFlag(created.FlagId);
+                }
+            }
+        }
+
+        private void HandleConnectRoadMode(GridCoord hovered, Mouse mouse)
+        {
+            if (_ghostRoot != null) _ghostRoot.SetActive(false);
+            _gridView.UpdateHoverCursor(null);
+
+            // Snap smoothly to an adjacent Flag if hovering right next to one!
+            FlagNode snapFlag = FindNearestFlag(hovered, maxManhattanRadius: 1);
+            GridCoord targetCoord = (snapFlag != null && snapFlag.FlagId != SelectedStartFlagId)
+                ? snapFlag.Coord
+                : hovered;
+
+            List<GridCoord> previewPath = _roadNetwork.PreviewRoadPath(SelectedStartFlagId, targetCoord);
+            LastRoadPreviewValid = previewPath != null && previewPath.Count >= 2;
+
+            if (LastRoadPreviewValid)
+            {
+                _logisticsView?.ShowRoadPreview(previewPath, isValid: true);
             }
             else
             {
-                if (_ghostRoot != null) _ghostRoot.SetActive(false);
-                _gridView.UpdateHoverCursor(hovered);
+                _logisticsView?.ShowRoadPreview(new List<GridCoord> { targetCoord }, isValid: false);
             }
+
+            if (mouse.leftButton.wasPressedThisFrame && LastRoadPreviewValid)
+            {
+                if (_roadNetwork.TryBuildAutoRoad(SelectedStartFlagId, targetCoord, out RoadSegment seg))
+                {
+                    // If we connected to an existing building/junction Flag, finish cleanly;
+                    // if we dropped a brand-new mid-road Flag, keep chaining from the new Flag!
+                    bool endedAtExistingFlag = (snapFlag != null);
+                    if (endedAtExistingFlag)
+                    {
+                        SelectNone();
+                    }
+                    else
+                    {
+                        StartRoadFromFlag(seg.FlagBId);
+                    }
+                }
+            }
+        }
+
+        private void HandleBuildingMode(GridCoord hovered, Mouse mouse)
+        {
+            if (ActiveBlueprint == null)
+            {
+                SelectNone();
+                return;
+            }
+
+            _gridView.UpdateHoverCursor(null);
+            _logisticsView?.ClearRoadPreview();
+            UpdateBuildingGhost(hovered, ActiveBlueprint);
+
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                if (_economy.TryPlaceBuilding(ActiveBlueprint.BuildingId, hovered, prebuilt: false, out BuildingInstance placed))
+                {
+                    // Smooth UX: right after placing a building, select its new front Flag so the user can
+                    // immediately click another Flag (like HQ) to connect the road in 1 click!
+                    if (placed != null && placed.EntranceFlagId >= 0)
+                    {
+                        StartRoadFromFlag(placed.EntranceFlagId);
+                    }
+                    else
+                    {
+                        SelectNone();
+                    }
+                }
+            }
+        }
+
+        private FlagNode FindNearestFlag(GridCoord center, int maxManhattanRadius)
+        {
+            FlagNode exact = _roadNetwork.GetFlagAt(center);
+            if (exact != null) return exact;
+
+            if (maxManhattanRadius <= 0) return null;
+            for (int d = 0; d < GridCoord.CardinalDirections.Length; d++)
+            {
+                FlagNode neighbor = _roadNetwork.GetFlagAt(center + GridCoord.CardinalDirections[d]);
+                if (neighbor != null) return neighbor;
+            }
+            return null;
         }
 
         private void HandleHotkeys()
@@ -161,7 +314,7 @@ namespace TheWarOfLogistic.Presentation.Buildings
 
             if (kb.escapeKey.wasPressedThisFrame) SelectNone();
             if (kb.gKey.wasPressedThisFrame) ToggleManualGridOverlay();
-            if (kb.digit1Key.wasPressedThisFrame) SelectRoadTool();
+            if (kb.digit1Key.wasPressedThisFrame) SelectFlagOrRoadTool();
             if (kb.digit2Key.wasPressedThisFrame) SelectBuilding("woodcutter");
             if (kb.digit3Key.wasPressedThisFrame) SelectBuilding("sawmill");
             if (kb.digit4Key.wasPressedThisFrame) SelectBuilding("stonecutter");
@@ -172,7 +325,8 @@ namespace TheWarOfLogistic.Presentation.Buildings
             if (_ghostRoot == null) return;
             _ghostRoot.SetActive(true);
 
-            LastValidation = _economy.ValidatePlacement(bp, origin, checkCost: true);
+            // Validate placement (cost is non-blocking Settlers 2 style; materials are carried from HQ once connected).
+            LastValidation = _economy.ValidatePlacement(bp, origin, checkCost: false);
             bool valid = LastValidation == PlacementValidationResult.Valid;
 
             float worldW = bp.FootprintWidth * _grid.CellSize;
@@ -202,6 +356,12 @@ namespace TheWarOfLogistic.Presentation.Buildings
             _ghostBoxRenderer.transform.localPosition = new Vector3(0f, 1.1f, 0f);
             _ghostBoxRenderer.transform.localScale = new Vector3(worldW * 0.80f, 2.2f, worldD * 0.80f);
 
+            // Position the entrance Flag indicator in front of the building so the player sees where the flag goes!
+            GridCoord flagCoord = BuildingInstance.GetEntranceFlagCoord(origin, bp);
+            _grid.GridToWorldCenter(flagCoord, out float fx, out float fz);
+            float fElev = _grid.TryGetCell(flagCoord, out GridCell fCell) ? fCell.Elevation : avgElev;
+            _ghostFlagMarker.transform.position = new Vector3(fx, fElev + 0.9f, fz);
+
             Color ghostCol = valid
                 ? new Color(0.24f, 0.86f, 0.36f, 0.42f)
                 : new Color(0.92f, 0.24f, 0.20f, 0.45f);
@@ -213,10 +373,17 @@ namespace TheWarOfLogistic.Presentation.Buildings
             }
         }
 
+        private void HideAllPreviews()
+        {
+            if (_ghostRoot != null) _ghostRoot.SetActive(false);
+            _logisticsView?.SetSelectedFlag(-1);
+            _logisticsView?.ClearRoadPreview();
+        }
+
         private void SyncGridOverlay()
         {
             if (_gridView == null) return;
-            bool show = _userManualGridToggle || ActiveMode != BuildToolMode.None;
+            bool show = _userManualGridToggle || ActiveMode == BuildToolMode.Building;
             _gridView.SetGridOverlayVisible(show);
         }
 
@@ -238,6 +405,11 @@ namespace TheWarOfLogistic.Presentation.Buildings
                 _ghostMaterial.renderQueue = 3005;
             }
 
+            _ghostFlagMat = new Material(unlit);
+            Color gold = new Color(0.98f, 0.82f, 0.20f, 0.85f);
+            _ghostFlagMat.color = gold;
+            if (_ghostFlagMat.HasProperty("_BaseColor")) _ghostFlagMat.SetColor("_BaseColor", gold);
+
             GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = "FootprintQuad";
             quad.transform.SetParent(_ghostRoot.transform, false);
@@ -255,6 +427,14 @@ namespace TheWarOfLogistic.Presentation.Buildings
             _ghostBoxRenderer = box.GetComponent<Renderer>();
             _ghostBoxRenderer.sharedMaterial = _ghostMaterial;
             _ghostBoxRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            _ghostFlagMarker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            _ghostFlagMarker.name = "EntranceFlagPreview";
+            _ghostFlagMarker.transform.SetParent(_ghostRoot.transform, false);
+            _ghostFlagMarker.transform.localScale = new Vector3(0.22f, 0.9f, 0.22f);
+            Destroy(_ghostFlagMarker.GetComponent<Collider>());
+            _ghostFlagMarker.GetComponent<Renderer>().sharedMaterial = _ghostFlagMat;
+            _ghostFlagMarker.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             _ghostRoot.SetActive(false);
         }

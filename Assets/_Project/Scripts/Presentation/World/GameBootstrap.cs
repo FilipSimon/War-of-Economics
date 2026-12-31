@@ -5,6 +5,7 @@ using TheWarOfLogistic.Economy;
 using TheWarOfLogistic.Logistics;
 using TheWarOfLogistic.Presentation.Buildings;
 using TheWarOfLogistic.Presentation.Camera;
+using TheWarOfLogistic.Presentation.Logistics;
 using TheWarOfLogistic.Presentation.UI;
 using TheWarOfLogistic.World;
 using UnityEngine;
@@ -14,7 +15,8 @@ namespace TheWarOfLogistic.Presentation.World
 {
     /// <summary>
     /// Composition root wiring pure C# simulation modules (Core, World, Logistics, Economy, Combat)
-    /// to Unity Presentation (WorldGridView, BuildingViewManager, BuildingPlacementController, GameHud, RTS Camera).
+    /// to Unity Presentation (WorldGridView, BuildingViewManager, LogisticsViewManager,
+    /// BuildingPlacementController, GameHud, RTS Camera).
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -33,6 +35,9 @@ namespace TheWarOfLogistic.Presentation.World
         [SerializeField] private GameObject sawmillModelPrefab = null;
         [SerializeField] private GameObject stonecutterModelPrefab = null;
 
+        [Header("Optional Custom 3D Character Model (Mixamo FBX)")]
+        [SerializeField] private GameObject carrierModelPrefab = null;
+
         private EventBus _eventBus;
         private SimulationClock _clock;
         private WorldGrid _worldGrid;
@@ -42,6 +47,7 @@ namespace TheWarOfLogistic.Presentation.World
 
         private WorldGridView _gridView;
         private BuildingViewManager _buildingViewManager;
+        private LogisticsViewManager _logisticsViewManager;
         private BuildingPlacementController _placementController;
         private GameHud _hud;
         private UnityEngine.Camera _mainCamera;
@@ -77,7 +83,7 @@ namespace TheWarOfLogistic.Presentation.World
             _clock.Register(_economySystem);
             _clock.Register(_combatSystem);
 
-            // 2. Unity World & Building views (subscribed before starter HQ spawns).
+            // 2. Unity World, Building & Logistics views (subscribed before starter HQ & Flag spawn).
             GameObject viewGo = new GameObject("WorldGridView");
             viewGo.transform.SetParent(runtimeRoot.transform, false);
             _gridView = viewGo.AddComponent<WorldGridView>();
@@ -88,8 +94,13 @@ namespace TheWarOfLogistic.Presentation.World
             _buildingViewManager = buildingViewGo.AddComponent<BuildingViewManager>();
             _buildingViewManager.Initialize(_worldGrid, _eventBus, BuildCustomModelMap());
 
-            // 3. Spawn starter Headquarters & initial stockpile in the central clearing.
-            GridCoord hqOrigin = new GridCoord(mapWidth / 2 - 1, mapHeight / 2 - 3);
+            GameObject logisticsViewGo = new GameObject("LogisticsViewManager");
+            logisticsViewGo.transform.SetParent(runtimeRoot.transform, false);
+            _logisticsViewManager = logisticsViewGo.AddComponent<LogisticsViewManager>();
+            _logisticsViewManager.Initialize(_worldGrid, _roadNetwork, _eventBus, carrierModelPrefab);
+
+            // 3. Spawn starter Headquarters (+ its automatic front entrance Flag) & initial stockpile.
+            GridCoord hqOrigin = new GridCoord(mapWidth / 2 - 1, mapHeight / 2 - 2);
             _economySystem.InitializeStartingSettlement(hqOrigin);
 
             // 4. Configure RTS Camera.
@@ -115,7 +126,7 @@ namespace TheWarOfLogistic.Presentation.World
             GameObject placementGo = new GameObject("BuildingPlacementController");
             placementGo.transform.SetParent(runtimeRoot.transform, false);
             _placementController = placementGo.AddComponent<BuildingPlacementController>();
-            _placementController.Initialize(_worldGrid, _gridView, _economySystem, _roadNetwork, _mainCamera);
+            _placementController.Initialize(_worldGrid, _gridView, _economySystem, _roadNetwork, _logisticsViewManager, _mainCamera);
 
             GameObject hudGo = new GameObject("GameHud");
             hudGo.transform.SetParent(runtimeRoot.transform, false);
@@ -127,7 +138,6 @@ namespace TheWarOfLogistic.Presentation.World
 
         private void Update()
         {
-            // Recover gracefully if Unity Editor hot-reloaded scripts while Play Mode stayed active.
             if (_clock == null)
             {
                 InitializeGame();
@@ -165,7 +175,6 @@ namespace TheWarOfLogistic.Presentation.World
 
         private void ConfigureAtmosphere()
         {
-            // Concept 2: Warm Golden-Hour Painterly Medieval atmosphere.
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(0.84f, 0.82f, 0.72f);

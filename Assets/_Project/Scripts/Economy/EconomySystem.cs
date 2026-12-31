@@ -24,12 +24,14 @@ namespace TheWarOfLogistic.Economy
         BlockedByTerrainOrObject = 2,
         SlopeTooSteep = 3,
         InsufficientResources = 4,
-        UnknownBlueprint = 5
+        UnknownBlueprint = 5,
+        EntranceFlagBlocked = 6
     }
 
     /// <summary>
-    /// Pure C# economy simulation module managing blueprints, stockpiles, construction,
-    /// natural resource gathering (Woodcutter, Stonecutter), and processing (Sawmill).
+    /// Pure C# economy simulation driven by physical Flag-to-Flag goods delivery.
+    /// Headquarters dispatches construction materials and raw inputs onto its Flag;
+    /// gatherers and processors place produced goods onto their Flags for carriers to transport.
     /// </summary>
     public sealed class EconomySystem : ISimulatable
     {
@@ -41,9 +43,12 @@ namespace TheWarOfLogistic.Economy
         private readonly Dictionary<string, BuildingBlueprint> _blueprints = new Dictionary<string, BuildingBlueprint>();
         private readonly List<BuildingBlueprint> _buildableBlueprints = new List<BuildingBlueprint>();
         private readonly List<BuildingInstance> _buildings = new List<BuildingInstance>();
+        private readonly Dictionary<int, BuildingInstance> _buildingsById = new Dictionary<int, BuildingInstance>();
 
         private int _nextBuildingId = 1;
+        private float _dispatchCooldown;
 
+        public BuildingInstance Headquarters { get; private set; }
         public IReadOnlyList<BuildingBlueprint> BuildableBlueprints => _buildableBlueprints;
         public IReadOnlyList<BuildingInstance> Buildings => _buildings;
 
@@ -53,6 +58,7 @@ namespace TheWarOfLogistic.Economy
             _roadNetwork = roadNetwork;
             _eventBus = eventBus;
             RegisterDefaultBlueprints();
+            _eventBus?.Subscribe<GoodDeliveredEvent>(OnGoodDelivered);
         }
 
         public void RegisterDefaultBlueprints()
@@ -80,10 +86,10 @@ namespace TheWarOfLogistic.Economy
                 maxSlopeDelta: 0.75f,
                 constructionCosts: new ResourceAmount[]
                 {
-                    new ResourceAmount(ResourceIds.Planks, 4)
+                    new ResourceAmount(ResourceIds.Planks, 3)
                 },
-                constructionSeconds: 6f,
-                workIntervalSeconds: 4.5f,
+                constructionSeconds: 4.5f,
+                workIntervalSeconds: 5.0f,
                 gatherNodeType: ResourceNodeType.Timber,
                 gatherRadius: 9,
                 outputResourceId: ResourceIds.Timber,
@@ -99,11 +105,11 @@ namespace TheWarOfLogistic.Economy
                 maxSlopeDelta: 0.75f,
                 constructionCosts: new ResourceAmount[]
                 {
-                    new ResourceAmount(ResourceIds.Planks, 6),
+                    new ResourceAmount(ResourceIds.Planks, 4),
                     new ResourceAmount(ResourceIds.Stone, 2)
                 },
-                constructionSeconds: 8f,
-                workIntervalSeconds: 4.0f,
+                constructionSeconds: 5.5f,
+                workIntervalSeconds: 4.5f,
                 inputResourceId: ResourceIds.Timber,
                 inputAmount: 1,
                 outputResourceId: ResourceIds.Planks,
@@ -119,10 +125,10 @@ namespace TheWarOfLogistic.Economy
                 maxSlopeDelta: 0.85f,
                 constructionCosts: new ResourceAmount[]
                 {
-                    new ResourceAmount(ResourceIds.Planks, 5)
+                    new ResourceAmount(ResourceIds.Planks, 3)
                 },
-                constructionSeconds: 7f,
-                workIntervalSeconds: 5.0f,
+                constructionSeconds: 5.0f,
+                workIntervalSeconds: 5.5f,
                 gatherNodeType: ResourceNodeType.Stone,
                 gatherRadius: 12,
                 outputResourceId: ResourceIds.Stone,
@@ -145,33 +151,40 @@ namespace TheWarOfLogistic.Economy
             return _blueprints.TryGetValue(buildingId, out BuildingBlueprint bp) ? bp : null;
         }
 
+        public BuildingInstance GetBuilding(int instanceId)
+        {
+            return _buildingsById.TryGetValue(instanceId, out BuildingInstance b) ? b : null;
+        }
+
         public void InitializeStartingSettlement(GridCoord hqOrigin)
         {
             AddStock(ResourceIds.Timber, 8);
             AddStock(ResourceIds.Planks, 20);
             AddStock(ResourceIds.Stone, 10);
 
-            // Ensure the starter clearing under the HQ is flat meadow without blocking props.
             BuildingBlueprint hqBp = GetBlueprint("headquarters");
-            if (hqBp != null)
+            if (hqBp == null) return;
+
+            // Clear HQ footprint and entrance flag cell cleanly on the central meadow.
+            for (int dz = -1; dz < hqBp.FootprintHeight; dz++)
             {
-                for (int dz = 0; dz < hqBp.FootprintHeight; dz++)
+                for (int dx = 0; dx < hqBp.FootprintWidth; dx++)
                 {
-                    for (int dx = 0; dx < hqBp.FootprintWidth; dx++)
+                    GridCoord c = new GridCoord(hqOrigin.X + dx, hqOrigin.Z + dz);
+                    if (_world.TryGetCell(c, out GridCell cell))
                     {
-                        GridCoord c = new GridCoord(hqOrigin.X + dx, hqOrigin.Z + dz);
-                        if (_world.TryGetCell(c, out GridCell cell))
-                        {
-                            cell.Terrain = TerrainType.Meadow;
-                            cell.ResourceNode = ResourceNodeType.None;
-                            cell.ResourceAmount = 0;
-                            cell.BuildingId = -1;
-                            _world.NotifyCellChanged(c);
-                        }
+                        cell.Terrain = TerrainType.Meadow;
+                        cell.ResourceNode = ResourceNodeType.None;
+                        cell.ResourceAmount = 0;
+                        cell.BuildingId = -1;
+                        _world.NotifyCellChanged(c);
                     }
                 }
+            }
 
-                TryPlaceBuilding("headquarters", hqOrigin, prebuilt: true, out _);
+            if (TryPlaceBuilding("headquarters", hqOrigin, prebuilt: true, out BuildingInstance hq))
+            {
+                Headquarters = hq;
             }
         }
 
@@ -222,7 +235,7 @@ namespace TheWarOfLogistic.Economy
                     }
 
                     GridCell cell = _world.GetCell(c);
-                    if (!cell.IsBuildable)
+                    if (!cell.IsBuildable || _roadNetwork.GetFlagAt(c) != null)
                     {
                         return PlacementValidationResult.BlockedByTerrainOrObject;
                     }
@@ -237,6 +250,27 @@ namespace TheWarOfLogistic.Economy
                 return PlacementValidationResult.SlopeTooSteep;
             }
 
+            // Validate front entrance Flag position (1 cell south of building entrance).
+            GridCoord flagCoord = BuildingInstance.GetEntranceFlagCoord(origin, bp);
+            if (!_world.TryGetCell(flagCoord, out GridCell flagCell))
+            {
+                return PlacementValidationResult.EntranceFlagBlocked;
+            }
+            if (flagCell.Terrain == TerrainType.Water || flagCell.BuildingId >= 0)
+            {
+                return PlacementValidationResult.EntranceFlagBlocked;
+            }
+            FlagNode existingFlag = _roadNetwork.GetFlagAt(flagCoord);
+            if (existingFlag != null && existingFlag.AttachedBuildingId >= 0)
+            {
+                return PlacementValidationResult.EntranceFlagBlocked;
+            }
+            if (existingFlag == null && flagCell.ResourceNode != ResourceNodeType.None)
+            {
+                return PlacementValidationResult.EntranceFlagBlocked;
+            }
+
+            // Allow placing a construction site even if materials will arrive shortly, as long as checkCost isn't enforced strictly.
             if (checkCost && !CanAfford(bp))
             {
                 return PlacementValidationResult.InsufficientResources;
@@ -251,24 +285,26 @@ namespace TheWarOfLogistic.Economy
             BuildingBlueprint bp = GetBlueprint(buildingId);
             if (bp == null) return false;
 
-            PlacementValidationResult check = ValidatePlacement(bp, origin, checkCost: !prebuilt);
+            // Settlers 2 style: you can place a building site anytime; materials are physically carried from HQ once connected!
+            PlacementValidationResult check = ValidatePlacement(bp, origin, checkCost: false);
             if (check != PlacementValidationResult.Valid)
             {
                 return false;
             }
 
-            if (!prebuilt)
-            {
-                for (int i = 0; i < bp.ConstructionCosts.Length; i++)
-                {
-                    ResourceAmount cost = bp.ConstructionCosts[i];
-                    AddStock(cost.ResourceId, -cost.Amount);
-                }
-            }
-
             int id = _nextBuildingId++;
             BuildingInstance instance = new BuildingInstance(id, bp, origin, prebuilt);
+
+            // Spawn mandatory Settlers-style entrance Flag in front of the building!
+            FlagNode entranceFlag = _roadNetwork.PlaceOrGetFlag(instance.EntranceFlagCoord, attachedBuildingId: id);
+            if (entranceFlag == null)
+            {
+                return false;
+            }
+            instance.EntranceFlagId = entranceFlag.FlagId;
+
             _buildings.Add(instance);
+            _buildingsById[id] = instance;
 
             for (int dz = 0; dz < bp.FootprintHeight; dz++)
             {
@@ -291,8 +327,31 @@ namespace TheWarOfLogistic.Economy
             return true;
         }
 
+        public int CountUnconnectedBuildings()
+        {
+            if (Headquarters == null) return 0;
+            int count = 0;
+            for (int i = 0; i < _buildings.Count; i++)
+            {
+                BuildingInstance b = _buildings[i];
+                if (b.InstanceId == Headquarters.InstanceId) continue;
+                if (!_roadNetwork.AreFlagsConnected(Headquarters.EntranceFlagId, b.EntranceFlagId))
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
         public void OnTick(long tickIndex, float fixedDeltaTime)
         {
+            _dispatchCooldown -= fixedDeltaTime;
+            if (_dispatchCooldown <= 0f)
+            {
+                _dispatchCooldown = 0.8f;
+                DispatchHeadquartersGoods();
+            }
+
             for (int i = 0; i < _buildings.Count; i++)
             {
                 BuildingInstance b = _buildings[i];
@@ -300,14 +359,7 @@ namespace TheWarOfLogistic.Economy
 
                 if (b.State == BuildingState.UnderConstruction)
                 {
-                    float duration = b.Blueprint.ConstructionSeconds > 0.1f ? b.Blueprint.ConstructionSeconds : 1f;
-                    b.ConstructionProgress += fixedDeltaTime / duration;
-                    if (b.ConstructionProgress >= 1f)
-                    {
-                        b.ConstructionProgress = 1f;
-                        b.State = BuildingState.Active;
-                        _eventBus?.Publish(new BuildingCompletedEvent(b));
-                    }
+                    TickConstruction(b, fixedDeltaTime);
                     continue;
                 }
 
@@ -322,10 +374,105 @@ namespace TheWarOfLogistic.Economy
             }
         }
 
+        /// <summary>
+        /// Dispatches physical Planks/Stone to connected construction sites and Timber to connected Sawmills
+        /// by placing GoodItems onto Headquarters' entrance Flag for carriers to haul.
+        /// </summary>
+        private void DispatchHeadquartersGoods()
+        {
+            if (Headquarters == null) return;
+            FlagNode hqFlag = _roadNetwork.GetFlag(Headquarters.EntranceFlagId);
+            if (hqFlag == null || !hqFlag.HasCapacity) return;
+
+            // Priority 1: Construction sites connected by roads to HQ.
+            for (int i = 0; i < _buildings.Count; i++)
+            {
+                BuildingInstance b = _buildings[i];
+                if (b.State != BuildingState.UnderConstruction) continue;
+                if (!_roadNetwork.AreFlagsConnected(hqFlag.FlagId, b.EntranceFlagId)) continue;
+
+                for (int c = 0; c < b.Blueprint.ConstructionCosts.Length; c++)
+                {
+                    ResourceAmount cost = b.Blueprint.ConstructionCosts[c];
+                    int delivered = b.GetDeliveredConstruction(cost.ResourceId);
+                    int inTransit = b.GetInTransitConstruction(cost.ResourceId);
+                    if (delivered + inTransit >= cost.Amount) continue;
+
+                    if (GetStock(cost.ResourceId) > 0 && hqFlag.HasCapacity)
+                    {
+                        if (_roadNetwork.TrySpawnGoodAtFlag(cost.ResourceId, hqFlag.FlagId, b.EntranceFlagId, b.InstanceId))
+                        {
+                            AddStock(cost.ResourceId, -1);
+                            b.InTransitConstruction[cost.ResourceId] = inTransit + 1;
+                            return; // Dispatch one item per cycle to keep HQ flag evenly paced.
+                        }
+                    }
+                }
+            }
+
+            // Priority 2: Active processor buildings (e.g. Sawmill needing Timber).
+            for (int i = 0; i < _buildings.Count; i++)
+            {
+                BuildingInstance b = _buildings[i];
+                if (b.Blueprint.Role != BuildingRole.Processor) continue;
+                if (b.State == BuildingState.UnderConstruction || b.State == BuildingState.Paused) continue;
+                if (!_roadNetwork.AreFlagsConnected(hqFlag.FlagId, b.EntranceFlagId)) continue;
+
+                string inputRes = b.Blueprint.InputResourceId;
+                int buffered = b.GetInputCount(inputRes) + b.GetInTransitInputCount(inputRes);
+                if (buffered >= 3) continue;
+
+                if (GetStock(inputRes) > 0 && hqFlag.HasCapacity)
+                {
+                    if (_roadNetwork.TrySpawnGoodAtFlag(inputRes, hqFlag.FlagId, b.EntranceFlagId, b.InstanceId))
+                    {
+                        AddStock(inputRes, -1);
+                        b.InTransitInputs[inputRes] = b.GetInTransitInputCount(inputRes) + 1;
+                        return;
+                    }
+                }
+            }
+        }
+
+        private void TickConstruction(BuildingInstance b, float dt)
+        {
+            if (!b.HasAllConstructionMaterials())
+            {
+                return;
+            }
+
+            float duration = b.Blueprint.ConstructionSeconds > 0.1f ? b.Blueprint.ConstructionSeconds : 1f;
+            b.ConstructionProgress += dt / duration;
+            if (b.ConstructionProgress >= 1f)
+            {
+                b.ConstructionProgress = 1f;
+                b.State = BuildingState.Active;
+                _eventBus?.Publish(new BuildingCompletedEvent(b));
+            }
+        }
+
         private void TickGatherer(BuildingInstance building, float dt)
         {
+            FlagNode myFlag = _roadNetwork.GetFlag(building.EntranceFlagId);
+            if (myFlag == null || !myFlag.HasCapacity)
+            {
+                building.State = BuildingState.WaitingForResources;
+                return;
+            }
+
+            // Must be connected by road to a valid destination (e.g. Sawmill or HQ).
+            if (!FindDestinationForOutput(building.EntranceFlagId, building.Blueprint.OutputResourceId, out int destFlagId, out int destBuildingId))
+            {
+                building.State = BuildingState.WaitingForResources;
+                return;
+            }
+
             building.WorkTimer += dt;
-            if (building.WorkTimer < building.Blueprint.WorkIntervalSeconds) return;
+            if (building.WorkTimer < building.Blueprint.WorkIntervalSeconds)
+            {
+                building.State = BuildingState.Active;
+                return;
+            }
             building.WorkTimer = 0f;
 
             GridCell targetCell = FindNearestResourceNode(building.CenterCoord, building.Blueprint.GatherNodeType, building.Blueprint.GatherRadius);
@@ -351,7 +498,14 @@ namespace TheWarOfLogistic.Economy
                 _world.NotifyCellChanged(targetCell.Coord);
             }
 
-            AddStock(building.Blueprint.OutputResourceId, harvest);
+            for (int n = 0; n < harvest; n++)
+            {
+                if (_roadNetwork.TrySpawnGoodAtFlag(building.Blueprint.OutputResourceId, building.EntranceFlagId, destFlagId, destBuildingId))
+                {
+                    ReserveInTransitIfBuildingInput(destBuildingId, building.Blueprint.OutputResourceId);
+                }
+            }
+
             building.TotalProduced += harvest;
             _eventBus?.Publish(new ResourceHarvestedEvent(building.InstanceId, targetCell.Coord, building.Blueprint.OutputResourceId, harvest));
         }
@@ -359,7 +513,15 @@ namespace TheWarOfLogistic.Economy
         private void TickProcessor(BuildingInstance building, float dt)
         {
             BuildingBlueprint bp = building.Blueprint;
-            if (GetStock(bp.InputResourceId) < bp.InputAmount)
+            FlagNode myFlag = _roadNetwork.GetFlag(building.EntranceFlagId);
+
+            if (building.GetInputCount(bp.InputResourceId) < bp.InputAmount || myFlag == null || !myFlag.HasCapacity)
+            {
+                building.State = BuildingState.WaitingForResources;
+                return;
+            }
+
+            if (!FindDestinationForOutput(building.EntranceFlagId, bp.OutputResourceId, out int destFlagId, out int destBuildingId))
             {
                 building.State = BuildingState.WaitingForResources;
                 return;
@@ -370,9 +532,115 @@ namespace TheWarOfLogistic.Economy
             if (building.WorkTimer < bp.WorkIntervalSeconds) return;
             building.WorkTimer = 0f;
 
-            AddStock(bp.InputResourceId, -bp.InputAmount);
-            AddStock(bp.OutputResourceId, bp.OutputAmount);
+            building.InputBuffer[bp.InputResourceId] = building.GetInputCount(bp.InputResourceId) - bp.InputAmount;
+
+            for (int n = 0; n < bp.OutputAmount; n++)
+            {
+                if (FindDestinationForOutput(building.EntranceFlagId, bp.OutputResourceId, out int dFlag, out int dBld))
+                {
+                    if (_roadNetwork.TrySpawnGoodAtFlag(bp.OutputResourceId, building.EntranceFlagId, dFlag, dBld))
+                    {
+                        ReserveInTransitIfBuildingInput(dBld, bp.OutputResourceId);
+                    }
+                }
+            }
+
             building.TotalProduced += bp.OutputAmount;
+        }
+
+        private bool FindDestinationForOutput(int sourceFlagId, string resourceId, out int destFlagId, out int destBuildingId)
+        {
+            // 1. Prefer sending directly to a connected construction site needing this resource!
+            for (int i = 0; i < _buildings.Count; i++)
+            {
+                BuildingInstance b = _buildings[i];
+                if (b.State != BuildingState.UnderConstruction) continue;
+                if (b.EntranceFlagId == sourceFlagId) continue;
+                if (!_roadNetwork.AreFlagsConnected(sourceFlagId, b.EntranceFlagId)) continue;
+
+                for (int c = 0; c < b.Blueprint.ConstructionCosts.Length; c++)
+                {
+                    ResourceAmount cost = b.Blueprint.ConstructionCosts[c];
+                    if (cost.ResourceId == resourceId &&
+                        b.GetDeliveredConstruction(resourceId) + b.GetInTransitConstruction(resourceId) < cost.Amount)
+                    {
+                        destFlagId = b.EntranceFlagId;
+                        destBuildingId = b.InstanceId;
+                        return true;
+                    }
+                }
+            }
+
+            // 2. Prefer sending raw input directly to a connected processor (e.g. Timber -> Sawmill)!
+            for (int i = 0; i < _buildings.Count; i++)
+            {
+                BuildingInstance b = _buildings[i];
+                if (b.Blueprint.Role != BuildingRole.Processor) continue;
+                if (b.State == BuildingState.UnderConstruction || b.State == BuildingState.Paused) continue;
+                if (b.Blueprint.InputResourceId != resourceId) continue;
+                if (b.GetInputCount(resourceId) + b.GetInTransitInputCount(resourceId) >= 3) continue;
+                if (!_roadNetwork.AreFlagsConnected(sourceFlagId, b.EntranceFlagId)) continue;
+
+                destFlagId = b.EntranceFlagId;
+                destBuildingId = b.InstanceId;
+                return true;
+            }
+
+            // 3. Fallback: route to Headquarters stockpile.
+            if (Headquarters != null && _roadNetwork.AreFlagsConnected(sourceFlagId, Headquarters.EntranceFlagId))
+            {
+                destFlagId = Headquarters.EntranceFlagId;
+                destBuildingId = Headquarters.InstanceId;
+                return true;
+            }
+
+            destFlagId = -1;
+            destBuildingId = -1;
+            return false;
+        }
+
+        private void ReserveInTransitIfBuildingInput(int destBuildingId, string resourceId)
+        {
+            BuildingInstance target = GetBuilding(destBuildingId);
+            if (target == null || target == Headquarters) return;
+
+            if (target.State == BuildingState.UnderConstruction)
+            {
+                target.InTransitConstruction[resourceId] = target.GetInTransitConstruction(resourceId) + 1;
+            }
+            else if (target.Blueprint.Role == BuildingRole.Processor && target.Blueprint.InputResourceId == resourceId)
+            {
+                target.InTransitInputs[resourceId] = target.GetInTransitInputCount(resourceId) + 1;
+            }
+        }
+
+        private void OnGoodDelivered(GoodDeliveredEvent evt)
+        {
+            BuildingInstance target = GetBuilding(evt.BuildingId);
+            if (target == null || target == Headquarters)
+            {
+                AddStock(evt.Good.ResourceId, 1);
+                return;
+            }
+
+            string res = evt.Good.ResourceId;
+            if (target.State == BuildingState.UnderConstruction)
+            {
+                target.DeliveredConstruction[res] = target.GetDeliveredConstruction(res) + 1;
+                int inTransit = target.GetInTransitConstruction(res);
+                target.InTransitConstruction[res] = inTransit > 0 ? inTransit - 1 : 0;
+            }
+            else if (target.Blueprint.Role == BuildingRole.Processor && target.Blueprint.InputResourceId == res)
+            {
+                target.InputBuffer[res] = target.GetInputCount(res) + 1;
+                int inTransit = target.GetInTransitInputCount(res);
+                target.InTransitInputs[res] = inTransit > 0 ? inTransit - 1 : 0;
+            }
+            else
+            {
+                // Overflow fallback directly into global stockpile.
+                AddStock(res, 1);
+            }
         }
 
         private GridCell FindNearestResourceNode(GridCoord center, ResourceNodeType nodeType, int radius)
