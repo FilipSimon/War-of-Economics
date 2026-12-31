@@ -21,6 +21,8 @@ namespace TheWarOfLogistic.Presentation.UI
         private EconomySystem _economy;
         private RoadNetwork _roadNetwork;
         private BuildingPlacementController _placement;
+        private UnityEngine.Camera _camera;
+        private bool _showBuildingLabels = true;
 
         private Rect _topBarRect;
         private Rect _bottomBarRect;
@@ -28,11 +30,13 @@ namespace TheWarOfLogistic.Presentation.UI
         private Texture2D _panelBgTex;
         private Texture2D _buttonBgTex;
         private Texture2D _buttonActiveTex;
+        private Texture2D _badgeBgTex;
         private GUIStyle _panelStyle;
         private GUIStyle _labelStyle;
         private GUIStyle _statusStyle;
         private GUIStyle _buttonStyle;
         private GUIStyle _activeButtonStyle;
+        private GUIStyle _badgeStyle;
         private bool _stylesReady;
 
         public void Initialize(
@@ -41,7 +45,8 @@ namespace TheWarOfLogistic.Presentation.UI
             WorldGridView gridView,
             EconomySystem economy,
             RoadNetwork roadNetwork,
-            BuildingPlacementController placement)
+            BuildingPlacementController placement,
+            UnityEngine.Camera cam)
         {
             _clock = clock;
             _world = world;
@@ -49,6 +54,7 @@ namespace TheWarOfLogistic.Presentation.UI
             _economy = economy;
             _roadNetwork = roadNetwork;
             _placement = placement;
+            _camera = cam;
         }
 
         public bool IsPointerOverUi(Vector2 mouseScreenPos)
@@ -62,9 +68,75 @@ namespace TheWarOfLogistic.Presentation.UI
             if (_economy == null || _clock == null || _placement == null) return;
             EnsureStyles();
 
+            if (_showBuildingLabels)
+            {
+                DrawFloatingBuildingBadges();
+            }
+
             DrawTopResourceBar();
             DrawStatusBanner();
             DrawBottomBuildToolbar();
+        }
+
+        private void DrawFloatingBuildingBadges()
+        {
+            if (_camera == null || _economy == null) return;
+
+            var buildings = _economy.Buildings;
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                BuildingInstance b = buildings[i];
+                float wx = (b.OriginCoord.X + b.Blueprint.FootprintWidth * 0.5f) * _world.CellSize;
+                float wz = (b.OriginCoord.Z + b.Blueprint.FootprintHeight * 0.5f) * _world.CellSize;
+                float wy = _gridView.SampleWorldElevation(wx, wz) + (b.Blueprint.Role == BuildingRole.Headquarters ? 5.6f : 3.9f);
+
+                Vector3 screen = _camera.WorldToScreenPoint(new Vector3(wx, wy, wz));
+                if (screen.z <= 0f) continue;
+
+                float guiX = screen.x;
+                float guiY = Screen.height - screen.y;
+                if (guiX < -80f || guiX > Screen.width + 80f || guiY < 60f || guiY > Screen.height - 140f) continue;
+
+                string statusLine;
+                string colorHex;
+                if (b.Blueprint.Role == BuildingRole.Headquarters)
+                {
+                    statusLine = "";
+                    colorHex = "#F5D782";
+                }
+                else if (b.State == BuildingState.UnderConstruction)
+                {
+                    bool connected = _economy.Headquarters != null &&
+                                     _roadNetwork.AreFlagsConnected(_economy.Headquarters.EntranceFlagId, b.EntranceFlagId);
+                    if (!connected)
+                    {
+                        statusLine = "\nBez cesty";
+                        colorHex = "#FF7B6B";
+                    }
+                    else
+                    {
+                        int pct = Mathf.RoundToInt(b.ConstructionProgress * 100f);
+                        statusLine = $"\nStavba {pct} %";
+                        colorHex = "#F4C462";
+                    }
+                }
+                else if (b.State == BuildingState.WaitingForResources)
+                {
+                    statusLine = "\nCeka";
+                    colorHex = "#E8B95B";
+                }
+                else
+                {
+                    statusLine = "\n100 %";
+                    colorHex = "#8EE66B";
+                }
+
+                string text = $"<color=#FFFFFF><b>{b.Blueprint.DisplayName}</b></color><color={colorHex}>{statusLine}</color>";
+                float badgeW = 96f;
+                float badgeH = string.IsNullOrEmpty(statusLine) ? 22f : 34f;
+                Rect r = new Rect(guiX - badgeW * 0.5f, guiY - badgeH * 0.5f, badgeW, badgeH);
+                GUI.Box(r, text, _badgeStyle);
+            }
         }
 
         private void DrawTopResourceBar()
@@ -245,6 +317,16 @@ namespace TheWarOfLogistic.Presentation.UI
             _panelBgTex = MakeSolidTexture(new Color(0.14f, 0.11f, 0.08f, 0.88f));
             _buttonBgTex = MakeSolidTexture(new Color(0.24f, 0.19f, 0.13f, 0.95f));
             _buttonActiveTex = MakeSolidTexture(new Color(0.56f, 0.37f, 0.16f, 0.98f));
+            _badgeBgTex = MakeSolidTexture(new Color(0.08f, 0.09f, 0.07f, 0.78f));
+
+            _badgeStyle = new GUIStyle(GUI.skin.box)
+            {
+                fontSize = 11,
+                richText = true,
+                alignment = TextAnchor.MiddleCenter,
+                padding = new RectOffset(4, 4, 2, 2),
+                normal = { background = _badgeBgTex, textColor = Color.white }
+            };
 
             _panelStyle = new GUIStyle(GUI.skin.box)
             {

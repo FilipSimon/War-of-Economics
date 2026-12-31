@@ -6,7 +6,7 @@ Shader "Custom/IsometricSpriteURP"
         _Color ("Tint Color", Color) = (1, 1, 1, 1)
         _Cutoff ("Alpha Cutout", Range(0.05, 0.95)) = 0.35
         _BuildProgress ("Construction Reveal (0..1)", Range(0, 1)) = 1.0
-        _ShadowTint ("Shadow Darkening", Range(0, 0.5)) = 0.10
+        _ShadowTint ("Shadow Darkening", Range(0, 0.5)) = 0.08
     }
 
     SubShader
@@ -73,22 +73,18 @@ Shader "Custom/IsometricSpriteURP"
 
                 half3 col = tex.rgb * _Color.rgb;
 
-                // During construction (< 1.0), tint upper unbuilt portion as warm sepia blueprint scaffolding.
+                // Clean smooth construction reveal (no glitchy horizontal stripes!):
+                // built portion is full rich color, unbuilt upper portion is softly desaturated warm parchment.
                 if (_BuildProgress < 0.999)
                 {
                     if (IN.uv.y > _BuildProgress)
                     {
-                        half gray = dot(col, half3(0.299h, 0.587h, 0.114h));
-                        half3 sepia = half3(gray * 0.95h, gray * 0.84h, gray * 0.65h) * 0.68h;
-                        // Subtle striped blueprint reveal
-                        float stripe = frac(IN.uv.y * 28.0);
-                        clip(stripe - 0.35);
-                        col = sepia;
+                        half lum = dot(col, half3(0.299h, 0.587h, 0.114h));
+                        col = lerp(col, half3(lum * 0.92h, lum * 0.85h, lum * 0.72h), 0.72h) * 0.78h;
                     }
                 }
 
-                // Subtle ground-contact shading near very bottom of sprite for grounded painterly depth.
-                half ao = lerp(1.0h - _ShadowTint, 1.0h, saturate((half)IN.uv.y * 6.0h));
+                half ao = lerp(1.0h - _ShadowTint, 1.0h, saturate((half)IN.uv.y * 5.0h));
                 col *= ao;
 
                 col = MixFog(col, IN.fogFactor);

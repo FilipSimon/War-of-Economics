@@ -4,11 +4,14 @@ using System.Collections.Generic;
 namespace TheWarOfLogistic.Core
 {
     /// <summary>
-    /// Fast, pure C# A* pathfinder over a 2D square grid using cardinal movement.
-    /// Reusable for auto-routed Settlers-style road building, logistics, and RTS units.
+    /// Fast, pure C# 8-directional A* pathfinder over a 2D square grid (cardinal + diagonal
+    /// with corner-cutting protection) so Settlers-style roads run straight and smoothly
+    /// instead of making ugly 90-degree zig-zags.
     /// </summary>
     public static class GridPathfinder
     {
+        private const float Sqrt2 = 1.41421356f;
+
         public static List<GridCoord> FindPath(
             GridCoord start,
             GridCoord goal,
@@ -16,7 +19,7 @@ namespace TheWarOfLogistic.Core
             int gridHeight,
             Func<GridCoord, bool> isPassable,
             Func<GridCoord, float> stepCost = null,
-            int maxExploredNodes = 4096)
+            int maxExploredNodes = 6144)
         {
             if (start == goal)
             {
@@ -32,14 +35,13 @@ namespace TheWarOfLogistic.Core
             List<GridCoord> open = new List<GridCoord>();
 
             gScore[start] = 0f;
-            fScore[start] = start.ManhattanDistanceTo(goal);
+            fScore[start] = OctileHeuristic(start, goal);
             open.Add(start);
 
             int explored = 0;
 
             while (open.Count > 0 && explored < maxExploredNodes)
             {
-                // Pick node in open set with smallest fScore.
                 int bestIndex = 0;
                 float bestF = fScore[open[0]];
                 for (int i = 1; i < open.Count; i++)
@@ -65,9 +67,10 @@ namespace TheWarOfLogistic.Core
 
                 float currentG = gScore[current];
 
-                for (int d = 0; d < GridCoord.CardinalDirections.Length; d++)
+                for (int d = 0; d < GridCoord.AllDirections.Length; d++)
                 {
-                    GridCoord neighbor = current + GridCoord.CardinalDirections[d];
+                    GridCoord dir = GridCoord.AllDirections[d];
+                    GridCoord neighbor = current + dir;
                     if (neighbor.X < 0 || neighbor.X >= gridWidth || neighbor.Z < 0 || neighbor.Z >= gridHeight)
                     {
                         continue;
@@ -75,25 +78,37 @@ namespace TheWarOfLogistic.Core
 
                     if (closed.Contains(neighbor)) continue;
 
-                    // Always allow stepping into the exact goal coord (e.g. a destination flag).
+                    bool isDiagonal = (dir.X != 0 && dir.Z != 0);
                     if (neighbor != goal && !isPassable(neighbor))
                     {
                         continue;
                     }
 
-                    float moveCost = stepCost != null ? stepCost(neighbor) : 1f;
-                    if (moveCost < 0.01f) moveCost = 0.01f;
+                    // Prevent diagonal corner cutting through water, rocks, or buildings.
+                    if (isDiagonal)
+                    {
+                        GridCoord sideA = new GridCoord(current.X + dir.X, current.Z);
+                        GridCoord sideB = new GridCoord(current.X, current.Z + dir.Z);
+                        if ((sideA != goal && !isPassable(sideA)) || (sideB != goal && !isPassable(sideB)))
+                        {
+                            continue;
+                        }
+                    }
 
-                    // Tiny straight-line preference prevents unnecessary zig-zagging in Settlers roads.
+                    float baseDist = isDiagonal ? Sqrt2 : 1.0f;
+                    float terrainWeight = stepCost != null ? stepCost(neighbor) : 1f;
+                    if (terrainWeight < 0.01f) terrainWeight = 0.01f;
+
+                    float moveCost = baseDist * terrainWeight;
+
+                    // Gentle turn penalty produces graceful natural medieval paths.
                     if (cameFrom.TryGetValue(current, out GridCoord prev))
                     {
                         int prevDx = current.X - prev.X;
                         int prevDz = current.Z - prev.Z;
-                        int nextDx = neighbor.X - current.X;
-                        int nextDz = neighbor.Z - current.Z;
-                        if (prevDx != nextDx || prevDz != nextDz)
+                        if (prevDx != dir.X || prevDz != dir.Z)
                         {
-                            moveCost += 0.06f;
+                            moveCost += 0.10f;
                         }
                     }
 
@@ -102,7 +117,7 @@ namespace TheWarOfLogistic.Core
                     {
                         cameFrom[neighbor] = current;
                         gScore[neighbor] = tentativeG;
-                        fScore[neighbor] = tentativeG + neighbor.ManhattanDistanceTo(goal);
+                        fScore[neighbor] = tentativeG + OctileHeuristic(neighbor, goal);
 
                         if (!open.Contains(neighbor))
                         {
@@ -113,6 +128,15 @@ namespace TheWarOfLogistic.Core
             }
 
             return null;
+        }
+
+        private static float OctileHeuristic(GridCoord a, GridCoord b)
+        {
+            int dx = Math.Abs(a.X - b.X);
+            int dz = Math.Abs(a.Z - b.Z);
+            int min = dx < dz ? dx : dz;
+            int max = dx > dz ? dx : dz;
+            return max + (Sqrt2 - 1f) * min;
         }
 
         private static List<GridCoord> ReconstructPath(Dictionary<GridCoord, GridCoord> cameFrom, GridCoord current)

@@ -8,11 +8,14 @@ Shader "Custom/PainterlyTerrainURP"
         _RoadTex ("Dirt Road (B)", 2D) = "white" {}
         _RockTex ("Rocky Ground (A)", 2D) = "white" {}
         _TileScale ("World UV Tile Scale", Float) = 0.14
-        _WaterLevel ("Water Surface Y", Float) = 0.55
-        _BankColor ("Riverbank Sand Tint", Color) = (0.76, 0.68, 0.50, 1)
-        _MacroContrast ("Macro Variation Strength", Range(0, 0.35)) = 0.12
-        _ShadowTint ("Ambient Shadow Tint", Color) = (0.34, 0.36, 0.34, 1)
-        _UseSynthForest ("Synthesize Mossy Forest Floor", Float) = 1.0
+        _WaterLevel ("Water Surface Y", Float) = 0.58
+        _MeadowTint ("Vibrant Meadow Tint", Color) = (0.92, 1.12, 0.72, 1)
+        _ForestTint ("Fresh Forest Understory Tint", Color) = (0.72, 0.96, 0.60, 1)
+        _BankColor ("Golden Sand Riverbank", Color) = (0.86, 0.78, 0.56, 1)
+        _MountainRockTint ("Alpine Mountain Rock Tint", Color) = (0.74, 0.68, 0.60, 1)
+        _MacroContrast ("Macro Variation Strength", Range(0, 0.25)) = 0.09
+        _ShadowTint ("Ambient Shadow Tint", Color) = (0.42, 0.48, 0.44, 1)
+        _UseSynthForest ("Synthesize Forest Floor", Float) = 1.0
     }
 
     SubShader
@@ -64,13 +67,15 @@ Shader "Custom/PainterlyTerrainURP"
             CBUFFER_START(UnityPerMaterial)
                 float _TileScale;
                 float _WaterLevel;
+                half4 _MeadowTint;
+                half4 _ForestTint;
                 half4 _BankColor;
+                half4 _MountainRockTint;
                 float _MacroContrast;
                 half4 _ShadowTint;
                 float _UseSynthForest;
             CBUFFER_END
 
-            // Smooth value noise in world XZ for breaking up texture repetition.
             float Hash21(float2 p)
             {
                 p = frac(p * float2(123.34, 456.21));
@@ -90,7 +95,6 @@ Shader "Custom/PainterlyTerrainURP"
                 return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
             }
 
-            // Dual-scale rotated texture sample eliminates visible grid tiling at RTS camera height.
             half3 SampleAntiTile(TEXTURE2D_PARAM(tex, samp), float2 worldXZ, float scale)
             {
                 float2 uv1 = worldXZ * scale;
@@ -102,7 +106,7 @@ Shader "Custom/PainterlyTerrainURP"
                 half3 c1 = SAMPLE_TEXTURE2D(tex, samp, uv1).rgb;
                 half3 c2 = SAMPLE_TEXTURE2D(tex, samp, uv2).rgb;
                 float blend = SmoothNoise(worldXZ * 0.065);
-                return lerp(c1, c2, blend * 0.42);
+                return lerp(c1, c2, blend * 0.40);
             }
 
             Varyings vert(Attributes IN)
@@ -124,27 +128,19 @@ Shader "Custom/PainterlyTerrainURP"
                 float2 worldXZ = IN.positionWS.xz;
                 half3 normalWS = normalize(IN.normalWS);
 
-                // Sample splat weights and normalize safely.
                 half4 splat = SAMPLE_TEXTURE2D(_SplatMap, sampler_SplatMap, IN.uv);
                 half weightSum = max(splat.r + splat.g + splat.b + splat.a, 0.0001h);
                 splat /= weightSum;
 
-                half3 meadowCol = SampleAntiTile(TEXTURE2D_ARGS(_MeadowTex, sampler_MeadowTex), worldXZ, _TileScale);
-                half3 roadCol   = SampleAntiTile(TEXTURE2D_ARGS(_RoadTex, sampler_RoadTex), worldXZ, _TileScale * 1.15);
-                half3 rockCol   = SampleAntiTile(TEXTURE2D_ARGS(_RockTex, sampler_RockTex), worldXZ, _TileScale * 0.85);
+                // Crisp sunlit European emerald meadow (lifting dull muddy browns into fresh sunlit grass!).
+                half3 rawMeadow = SampleAntiTile(TEXTURE2D_ARGS(_MeadowTex, sampler_MeadowTex), worldXZ, _TileScale);
+                half3 meadowCol = saturate(lerp(half3(0.46h, 0.64h, 0.21h), rawMeadow * _MeadowTint.rgb, 0.68h));
 
-                half3 forestCol;
-                if (_UseSynthForest > 0.5)
-                {
-                    half3 mossLayer = SampleAntiTile(TEXTURE2D_ARGS(_MeadowTex, sampler_MeadowTex), worldXZ + float2(17.3, 11.7), _TileScale * 1.10) * half3(0.60h, 0.72h, 0.55h);
-                    half3 loamLayer = SampleAntiTile(TEXTURE2D_ARGS(_RoadTex, sampler_RoadTex), worldXZ + float2(9.1, 23.4), _TileScale * 1.25) * half3(0.50h, 0.44h, 0.33h);
-                    float mossPatch = SmoothNoise(worldXZ * 0.26 + float2(3.7, 8.2));
-                    forestCol = lerp(loamLayer, mossLayer, smoothstep(0.24, 0.74, mossPatch));
-                }
-                else
-                {
-                    forestCol = SampleAntiTile(TEXTURE2D_ARGS(_ForestTex, sampler_ForestTex), worldXZ, _TileScale * 1.05);
-                }
+                // Clean lush mossy forest floor (never muddy brown!).
+                half3 forestCol = saturate(lerp(half3(0.32h, 0.50h, 0.17h), rawMeadow * _ForestTint.rgb, 0.62h));
+
+                half3 roadCol = SampleAntiTile(TEXTURE2D_ARGS(_RoadTex, sampler_RoadTex), worldXZ, _TileScale * 1.15);
+                half3 rockCol = SampleAntiTile(TEXTURE2D_ARGS(_RockTex, sampler_RockTex), worldXZ, _TileScale * 0.75) * _MountainRockTint.rgb * 1.28h;
 
                 half3 albedo =
                     meadowCol * splat.r +
@@ -152,32 +148,38 @@ Shader "Custom/PainterlyTerrainURP"
                     roadCol   * splat.b +
                     rockCol   * splat.a;
 
-                // Expose rocky texture naturally on steeper hillsides.
-                half slopeRock = saturate((0.91h - normalWS.y) * 5.0h);
-                albedo = lerp(albedo, rockCol, slopeRock * 0.70h);
+                // Dramatic alpine rock texture on sculpted mountain slopes & high ridges.
+                half slopeRock = saturate((0.92h - normalWS.y) * 6.5h);
+                half heightRock = saturate((half)((IN.positionWS.y - 2.6) / 2.2));
+                half mountainMask = saturate(max(slopeRock, heightRock));
+                albedo = lerp(albedo, rockCol, mountainMask * 0.90h);
 
-                // Warm sandy/pebble riverbank transition near water height (except on dirt roads).
+                // Subtle snow/pale limestone highlight on very highest alpine ridges.
+                half ridgeHighlight = saturate((half)((IN.positionWS.y - 7.5) / 4.5));
+                albedo = lerp(albedo, half3(0.84h, 0.82h, 0.78h), ridgeHighlight * 0.32h);
+
+                // Clean golden-sand riverbank framing the river edge.
                 float distAboveWater = IN.positionWS.y - _WaterLevel;
-                half bankMask = saturate(1.0h - (half)((distAboveWater - 0.02) / 0.42));
-                half wetDarken = saturate(1.0h - (half)(distAboveWater / 0.16));
-                half3 sandBlend = lerp(roadCol * _BankColor.rgb * 1.35h, rockCol * 0.85h, 0.35h);
-                albedo = lerp(albedo, sandBlend, bankMask * (1.0h - splat.b * 0.7h) * 0.78h);
-                albedo *= lerp(1.0h, 0.72h, wetDarken);
+                half bankMask = saturate(1.0h - (half)((distAboveWater - 0.04) / 0.36));
+                half wetEdge = saturate(1.0h - (half)(distAboveWater / 0.12));
+                half3 sandCol = lerp(_BankColor.rgb, roadCol * 1.18h, 0.38h);
+                albedo = lerp(albedo, sandCol, bankMask * 0.88h);
+                albedo *= lerp(1.0h, 0.82h, wetEdge);
 
-                // Subtle macro sunlit color patches across the valley for painterly warmth.
-                float macroPatch = SmoothNoise(worldXZ * 0.032) * 2.0 - 1.0;
+                // Gentle sunlit meadow patch variation.
+                float macroPatch = SmoothNoise(worldXZ * 0.038) * 2.0 - 1.0;
                 albedo *= (1.0h + (half)(macroPatch * _MacroContrast));
 
-                // URP Directional Sun + Real-Time Shadows + Ambient SH.
+                // URP Directional Sun + Real-Time Shadows + Fresh Daylight Ambient.
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS, false);
                 Light mainLight = GetMainLight(shadowCoord, true, false);
 
                 half NdotL = saturate(dot(normalWS, mainLight.direction));
                 half shadowAtten = mainLight.shadowAttenuation * mainLight.distanceAttenuation;
-                half3 directLight = mainLight.color * (NdotL * shadowAtten);
+                half3 directLight = mainLight.color * (NdotL * shadowAtten * 0.92h);
 
                 half3 shAmbient = SampleSH(normalWS);
-                half3 ambient = max(shAmbient, _ShadowTint.rgb * 0.75h);
+                half3 ambient = max(shAmbient, _ShadowTint.rgb);
 
                 half3 finalColor = albedo * (directLight + ambient);
                 finalColor = MixFog(finalColor, IN.fogFactor);

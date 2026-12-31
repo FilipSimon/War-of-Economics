@@ -4,17 +4,20 @@ using TheWarOfLogistic.Core;
 namespace TheWarOfLogistic.World
 {
     /// <summary>
-    /// Deterministic procedural generator producing a Central European forested valley
-    /// with a central starting meadow, clean winding stream, dense woods, and distinct
-    /// harvestable rocky stone/iron quarry outcrops.
+    /// Deterministic generator producing a lush Central European valley inspired by classic Settlers 2:
+    /// - Broad vibrant emerald starting meadow
+    /// - Clean curving sunlit river along the west/east flank
+    /// - Dramatic sculpted alpine rocky mountain massif in the northeast corner (future mines)
+    /// - Dense spruce & oak forest belts
+    /// - Natural clustered limestone stone deposits nestled in the meadow for Stonecutters
     /// </summary>
     public static class WorldGenerator
     {
         public static void GenerateEuropeanForestValley(WorldGrid grid, int seed = 1348)
         {
             Random rng = new Random(seed);
-            float offsetX = (float)(rng.NextDouble() * 1000.0);
-            float offsetZ = (float)(rng.NextDouble() * 1000.0);
+            float offsetX = (float)(rng.NextDouble() * 500.0);
+            float offsetZ = (float)(rng.NextDouble() * 500.0);
 
             float centerX = grid.Width * 0.5f;
             float centerZ = grid.Height * 0.5f;
@@ -25,33 +28,43 @@ namespace TheWarOfLogistic.World
                 {
                     GridCell cell = grid.GetCell(x, z);
 
-                    // Gentle rolling Central European hills.
-                    float nx = (x + offsetX) * 0.08f;
-                    float nz = (z + offsetZ) * 0.08f;
+                    // Soft rolling meadow undulations.
+                    float nx = (x + offsetX) * 0.065f;
+                    float nz = (z + offsetZ) * 0.065f;
                     float hill =
                         0.55f * (float)Math.Sin(nx) * (float)Math.Cos(nz) +
-                        0.30f * (float)Math.Sin(nx * 2.1f + 1.3f) * (float)Math.Sin(nz * 1.9f + 0.7f) +
-                        0.15f * (float)Math.Cos(nx * 4.3f - nz * 3.7f);
+                        0.30f * (float)Math.Sin(nx * 2.0f + 1.1f) * (float)Math.Sin(nz * 1.8f + 0.5f);
 
-                    // Single clean winding stream running north-south east of the starting clearing.
-                    float streamCenter = centerX + 10f + (float)Math.Sin((z + offsetZ) * 0.11f) * 5.0f;
-                    float distToStream = Math.Abs(x - streamCenter);
+                    // Graceful curving river running north-south west of the starting valley.
+                    float riverCenterX = centerX - 18f + (float)Math.Sin((z + 12f) * 0.065f) * 6.5f;
+                    float distToRiver = Math.Abs(x - riverCenterX);
+
+                    // Sculpted alpine mountain massif in the northeast corner (high rocky peaks!).
+                    float mDx = (x - (grid.Width * 0.86f)) / (grid.Width * 0.24f);
+                    float mDz = (z - (grid.Height * 0.84f)) / (grid.Height * 0.24f);
+                    float mDist = (float)Math.Sqrt(mDx * mDx + mDz * mDz);
+                    float mountainFactor = mDist < 1.15f ? (1.15f - mDist) / 1.15f : 0f;
+                    float mountainRidge =
+                        (float)Math.Abs(Math.Sin(x * 0.21f + z * 0.14f)) * 0.55f +
+                        (float)Math.Abs(Math.Cos(x * 0.13f - z * 0.24f)) * 0.45f;
+                    float mountainHeight = mountainFactor * mountainFactor * (9.5f + mountainRidge * 6.0f);
 
                     float dxCenter = x - centerX;
                     float dzCenter = z - centerZ;
                     float distToCenter = (float)Math.Sqrt(dxCenter * dxCenter + dzCenter * dzCenter);
 
-                    // Keep dry land cleanly above water surface (~0.58) so no accidental side-puddles flood.
-                    float elevation = 1.65f + hill * 1.15f;
-                    if (elevation < 0.92f) elevation = 0.92f;
+                    float elevation = 1.45f + hill * 0.65f + mountainHeight;
+                    if (elevation < 0.96f) elevation = 0.96f;
 
-                    if (distToCenter < 9.5f)
+                    // Flatten the starting settlement valley gently.
+                    if (distToCenter < 13f)
                     {
-                        float t = distToCenter / 9.5f;
-                        elevation = Lerp(1.45f, elevation, t * t);
+                        float t = distToCenter / 13f;
+                        elevation = Lerp(1.40f, elevation, t * t);
                     }
 
-                    if (distToStream < 2.0f)
+                    // River channel & gentle sandy banks.
+                    if (distToRiver < 2.6f)
                     {
                         cell.Elevation = 0.0f;
                         cell.Terrain = TerrainType.Water;
@@ -59,10 +72,10 @@ namespace TheWarOfLogistic.World
                         cell.ResourceAmount = 0;
                         continue;
                     }
-                    else if (distToStream < 4.2f)
+                    else if (distToRiver < 5.0f)
                     {
-                        float bankT = (distToStream - 2.0f) / 2.2f;
-                        elevation = Lerp(0.62f, elevation, bankT);
+                        float bankT = (distToRiver - 2.6f) / 2.4f;
+                        elevation = Lerp(0.68f, elevation, bankT);
                     }
 
                     cell.Elevation = elevation;
@@ -70,40 +83,48 @@ namespace TheWarOfLogistic.World
                     cell.ResourceNode = ResourceNodeType.None;
                     cell.ResourceAmount = 0;
 
-                    // Keep the central starting clearing open for HQ & first buildings.
-                    if (distToCenter < 7.5f)
+                    // Alpine rocky mountain massif.
+                    if (mountainHeight > 1.35f)
+                    {
+                        cell.Terrain = TerrainType.RockyGround;
+                        continue;
+                    }
+
+                    // Keep the central starting valley clear and open for initial settlement.
+                    if (distToCenter < 10.5f)
                     {
                         cell.OwnerFactionId = 1;
                         continue;
                     }
 
-                    // Forest clusters using smooth patch noise.
+                    // Dense, cohesive forest belts (spruce on foothills/east, oak groves near river/west).
                     float forestNoise =
-                        (float)Math.Sin((x + offsetX * 0.5f) * 0.16f) * (float)Math.Cos((z + offsetZ * 0.5f) * 0.16f) +
-                        0.45f * (float)Math.Sin((x - z) * 0.11f);
+                        (float)Math.Sin((x + offsetX * 0.4f) * 0.11f) * (float)Math.Cos((z + offsetZ * 0.4f) * 0.11f) +
+                        0.40f * (float)Math.Sin((x - z) * 0.08f) +
+                        (mountainFactor > 0.05f ? 0.45f : 0f);
 
-                    if (forestNoise > 0.04f && distToStream > 3.5f)
+                    if (forestNoise > 0.12f && distToRiver > 4.2f)
                     {
                         cell.Terrain = TerrainType.ForestFloor;
-                        if (rng.NextDouble() < 0.62)
+                        if (rng.NextDouble() < 0.72)
                         {
                             cell.ResourceNode = ResourceNodeType.Timber;
-                            cell.ResourceAmount = 40;
+                            cell.ResourceAmount = 45;
                         }
                     }
                 }
             }
 
-            // Place distinct, unmistakable harvestable stone quarry rock formations around the valley.
+            // Place natural harvestable limestone boulder piles nestled cleanly in the meadow around the settlement.
             int cx = (int)centerX;
             int cz = (int)centerZ;
-            PlaceStoneQuarryCluster(grid, cx - 10, cz - 7, 3.4f, rng, includeIron: false);
-            PlaceStoneQuarryCluster(grid, cx - 12, cz + 11, 3.8f, rng, includeIron: true);
-            PlaceStoneQuarryCluster(grid, cx + 2, cz + 14, 3.2f, rng, includeIron: false);
-            PlaceStoneQuarryCluster(grid, cx + 19, cz - 6, 4.0f, rng, includeIron: true);
+            PlaceNaturalStoneDeposit(grid, cx + 9, cz - 7, 2.8f, rng);
+            PlaceNaturalStoneDeposit(grid, cx - 9, cz + 11, 3.0f, rng);
+            PlaceNaturalStoneDeposit(grid, cx + 14, cz + 8, 2.8f, rng);
+            PlaceNaturalStoneDeposit(grid, cx - 6, cz - 13, 2.6f, rng);
         }
 
-        private static void PlaceStoneQuarryCluster(WorldGrid grid, int centerX, int centerZ, float radius, Random rng, bool includeIron)
+        private static void PlaceNaturalStoneDeposit(WorldGrid grid, int centerX, int centerZ, float radius, Random rng)
         {
             int r = (int)Math.Ceiling(radius) + 1;
             for (int dz = -r; dz <= r; dz++)
@@ -118,18 +139,14 @@ namespace TheWarOfLogistic.World
                     if (cell.Terrain == TerrainType.Water) continue;
 
                     float dist = (float)Math.Sqrt(dx * dx + dz * dz);
-                    float edgeNoise = (float)(rng.NextDouble() * 0.85 - 0.35);
-                    if (dist + edgeNoise <= radius)
+                    if (dist <= radius)
                     {
-                        float mound = 1f - (dist / (radius + 0.5f));
-                        cell.Elevation += mound * 1.15f;
-                        cell.Terrain = TerrainType.RockyGround;
-
-                        if (dist <= radius * 0.78f && rng.NextDouble() < 0.78)
+                        // Keep meadow grass underneath outer stones so boulders nestle organically into grass!
+                        cell.Terrain = (dist < radius * 0.48f) ? TerrainType.RockyGround : TerrainType.Meadow;
+                        if (rng.NextDouble() < 0.68)
                         {
-                            bool iron = includeIron && dist < radius * 0.45f && rng.NextDouble() < 0.35;
-                            cell.ResourceNode = iron ? ResourceNodeType.IronOre : ResourceNodeType.Stone;
-                            cell.ResourceAmount = 160;
+                            cell.ResourceNode = ResourceNodeType.Stone;
+                            cell.ResourceAmount = 140;
                         }
                         else
                         {

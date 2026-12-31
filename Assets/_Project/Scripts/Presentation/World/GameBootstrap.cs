@@ -21,8 +21,8 @@ namespace TheWarOfLogistic.Presentation.World
     public sealed class GameBootstrap : MonoBehaviour
     {
         [Header("World Generation")]
-        [SerializeField] private int mapWidth = 64;
-        [SerializeField] private int mapHeight = 64;
+        [SerializeField] private int mapWidth = 96;
+        [SerializeField] private int mapHeight = 96;
         [SerializeField] private float cellSize = 2f;
         [SerializeField] private int worldSeed = 1348;
 
@@ -97,13 +97,13 @@ namespace TheWarOfLogistic.Presentation.World
             GameObject logisticsViewGo = new GameObject("LogisticsViewManager");
             logisticsViewGo.transform.SetParent(runtimeRoot.transform, false);
             _logisticsViewManager = logisticsViewGo.AddComponent<LogisticsViewManager>();
-            _logisticsViewManager.Initialize(_worldGrid, _roadNetwork, _eventBus, carrierModelPrefab);
+            _logisticsViewManager.Initialize(_worldGrid, _gridView, _roadNetwork, _eventBus, carrierModelPrefab);
 
             // 3. Spawn starter Headquarters (+ its automatic front entrance Flag) & initial stockpile.
             GridCoord hqOrigin = new GridCoord(mapWidth / 2 - 1, mapHeight / 2 - 2);
             _economySystem.InitializeStartingSettlement(hqOrigin);
 
-            // 4. Configure RTS Camera.
+            // 4. Configure Fixed 2.5D Isometric Camera with generous map-edge inset so void never appears.
             _mainCamera = UnityEngine.Camera.main;
             if (_mainCamera != null)
             {
@@ -115,9 +115,10 @@ namespace TheWarOfLogistic.Presentation.World
 
                 float totalW = mapWidth * cellSize;
                 float totalH = mapHeight * cellSize;
+                float edgeMargin = 26f;
                 rtsCam.ConfigureBounds(
-                    new Vector2(4f, 4f),
-                    new Vector2(totalW - 4f, totalH - 4f),
+                    new Vector2(edgeMargin, edgeMargin),
+                    new Vector2(totalW - edgeMargin, totalH - edgeMargin),
                     new Vector3(totalW * 0.5f, 1.4f, totalH * 0.5f)
                 );
             }
@@ -131,7 +132,7 @@ namespace TheWarOfLogistic.Presentation.World
             GameObject hudGo = new GameObject("GameHud");
             hudGo.transform.SetParent(runtimeRoot.transform, false);
             _hud = hudGo.AddComponent<GameHud>();
-            _hud.Initialize(_clock, _worldGrid, _gridView, _economySystem, _roadNetwork, _placementController);
+            _hud.Initialize(_clock, _worldGrid, _gridView, _economySystem, _roadNetwork, _placementController, _mainCamera);
 
             ConfigureAtmosphere();
         }
@@ -175,25 +176,26 @@ namespace TheWarOfLogistic.Presentation.World
 
         private void ConfigureAtmosphere()
         {
+            // Fresh crisp European daylight (matching vibrant emerald meadow & clear sunlit river).
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.84f, 0.82f, 0.72f);
-            RenderSettings.fogStartDistance = 78f;
-            RenderSettings.fogEndDistance = 215f;
+            RenderSettings.fogColor = new Color(0.76f, 0.85f, 0.90f);
+            RenderSettings.fogStartDistance = 120f;
+            RenderSettings.fogEndDistance = 290f;
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.66f, 0.74f, 0.82f);
-            RenderSettings.ambientEquatorColor = new Color(0.68f, 0.62f, 0.49f);
-            RenderSettings.ambientGroundColor = new Color(0.32f, 0.28f, 0.20f);
+            RenderSettings.ambientSkyColor = new Color(0.72f, 0.82f, 0.90f);
+            RenderSettings.ambientEquatorColor = new Color(0.68f, 0.72f, 0.62f);
+            RenderSettings.ambientGroundColor = new Color(0.36f, 0.40f, 0.28f);
 
             Light[] lights = FindObjectsByType<Light>();
             for (int i = 0; i < lights.Length; i++)
             {
                 if (lights[i].type == LightType.Directional)
                 {
-                    lights[i].color = new Color(1.0f, 0.90f, 0.72f);
-                    lights[i].intensity = 2.2f;
-                    lights[i].transform.rotation = Quaternion.Euler(36f, -38f, 0f);
+                    lights[i].color = new Color(1.0f, 0.96f, 0.86f);
+                    lights[i].intensity = 2.0f;
+                    lights[i].transform.rotation = Quaternion.Euler(44f, -32f, 0f);
                     break;
                 }
             }

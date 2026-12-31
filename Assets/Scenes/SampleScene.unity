@@ -467,8 +467,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b4e92f1c3a845d0b1e28a4f6d90c312, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  mapWidth: 64
-  mapHeight: 64
+  mapWidth: 96
+  mapHeight: 96
   cellSize: 2
   worldSeed: 1348
   ticksPerSecond: 10
