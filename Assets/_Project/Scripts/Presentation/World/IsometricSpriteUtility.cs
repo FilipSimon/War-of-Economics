@@ -9,7 +9,7 @@ namespace TheWarOfLogistic.Presentation.World
     /// </summary>
     public static class IsometricSpriteUtility
     {
-        public static readonly Quaternion IsometricSpriteRotation = Quaternion.Euler(36f, 45f, 0f);
+        public static readonly Quaternion IsometricSpriteRotation = Quaternion.Euler(35.264f, 45f, 0f);
 
         private static Mesh _bottomPivotQuad;
         private static Mesh _diamondBaseQuad;

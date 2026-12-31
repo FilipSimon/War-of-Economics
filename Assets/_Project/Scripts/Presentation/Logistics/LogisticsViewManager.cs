@@ -9,11 +9,11 @@ using UnityEngine;
 namespace TheWarOfLogistic.Presentation.Logistics
 {
     /// <summary>
-    /// Renders Settlers 2-style logistics with crisp visual polish:
-    /// - Slim, graceful Catmull-Rom spline road ribbons hugging the terrain (no blurry brown blobs!)
-    /// - Well-proportioned heraldic medieval flags at building entrances and junctions
-    /// - Waiting cargo props around flags
-    /// - Clean, nimble animated 3D medieval settlers walking smoothly along the curving spline roads
+    /// Renders Settlers 2-style logistics in pure 2.5D Orthographic Isometric style:
+    /// - Silky-smooth curved medieval road ribbons (waypoint simplification + 4-pass Chaikin corner-cutting:
+    ///   ZERO sharp 90-degree grid angles!)
+    /// - Compact painted heraldic flags
+    /// - Proportionally scaled painted 2D miniature settlers walking smoothly along the curves carrying cargo
     /// </summary>
     public sealed class LogisticsViewManager : MonoBehaviour
     {
@@ -30,7 +30,7 @@ namespace TheWarOfLogistic.Presentation.Logistics
         private sealed class RoadVisual
         {
             public RoadSegment Segment;
-            public List<Vector3> SplinePoints;
+            public List<Vector3> CurvePoints;
             public GameObject MeshObject;
         }
 
@@ -39,13 +39,14 @@ namespace TheWarOfLogistic.Presentation.Logistics
             public CarrierAgent Agent;
             public RoadVisual Road;
             public GameObject Root;
-            public Transform Body;
+            public Transform SpriteTransform;
             public Transform CarryAnchor;
             public GameObject CurrentCarryProp;
             public string CurrentCarryResourceId;
+            public float BaseWidth;
         }
 
-        private const float RoadHalfWidth = 0.42f; // Slim graceful medieval footpath (~0.84m wide)
+        private const float RoadHalfWidth = 0.40f;
 
         private WorldGrid _grid;
         private WorldGridView _gridView;
@@ -68,15 +69,6 @@ namespace TheWarOfLogistic.Presentation.Logistics
         private Material _previewValidMat;
         private Material _previewInvalidMat;
 
-        // Clean miniature settler & cargo materials.
-        private Material _carrierTunicMat;
-        private Material _carrierPantsMat;
-        private Material _carrierSkinMat;
-        private Material _carrierHatMat;
-        private Material _cargoLogMat;
-        private Material _cargoPlankMat;
-        private Material _cargoStoneMat;
-
         public void Initialize(WorldGrid grid, WorldGridView gridView, RoadNetwork roadNetwork, EventBus eventBus, GameObject customCarrierPrefab = null)
         {
             _grid = grid;
@@ -88,7 +80,7 @@ namespace TheWarOfLogistic.Presentation.Logistics
             _flagSelectedMat = IsometricSpriteUtility.GetSharedSpriteMaterial("Sprites/Logistics/flag_selected");
             CreateMaterials();
 
-            _roadsRoot = new GameObject("SplineRoadRibbons").transform;
+            _roadsRoot = new GameObject("CurvedRoadRibbons").transform;
             _roadsRoot.SetParent(transform, false);
 
             _previewRoot = new GameObject("AutoRoadPreviewPool").transform;
@@ -141,15 +133,20 @@ namespace TheWarOfLogistic.Presentation.Logistics
                 return;
             }
 
-            // Build smooth preview dots along the spline so the player sees the exact graceful curve!
-            List<Vector3> pts = path.Count >= 2 ? BuildSmoothSplinePoints(path, subdivisionsPerStep: 2) : new List<Vector3> { CellCenterPos(path[0]) };
+            List<Vector3> pts = path.Count >= 2
+                ? BuildSmoothCurvedPath(path, chaikinPasses: 3)
+                : new List<Vector3> { CellCenterPos(path[0]) };
 
-            while (_roadPreviewPool.Count < pts.Count)
+            // Resample preview markers evenly (~1.0 world unit apart) for clean dotted arc preview.
+            List<Vector3> sampled = ResampleEvenly(pts, spacing: 1.0f);
+
+            while (_roadPreviewPool.Count < sampled.Count)
             {
-                GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 marker.name = "RoadPreviewDot";
                 marker.transform.SetParent(_previewRoot, false);
-                marker.transform.localScale = new Vector3(0.55f, 0.04f, 0.55f);
+                marker.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                marker.transform.localScale = new Vector3(0.48f, 0.48f, 1f);
                 Destroy(marker.GetComponent<Collider>());
                 marker.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 marker.SetActive(false);
@@ -160,9 +157,9 @@ namespace TheWarOfLogistic.Presentation.Logistics
             for (int i = 0; i < _roadPreviewPool.Count; i++)
             {
                 GameObject marker = _roadPreviewPool[i];
-                if (i < pts.Count)
+                if (i < sampled.Count)
                 {
-                    Vector3 p = pts[i];
+                    Vector3 p = sampled[i];
                     marker.transform.position = new Vector3(p.x, p.y + 0.08f, p.z);
                     marker.GetComponent<Renderer>().sharedMaterial = mat;
                     marker.SetActive(true);
@@ -226,12 +223,11 @@ namespace TheWarOfLogistic.Presentation.Logistics
             root.transform.SetParent(transform, false);
             root.transform.position = pos;
 
-            // Tasteful compact medieval flag matching classic Settlers 2 proportions.
             GameObject card = IsometricSpriteUtility.CreateSpriteCard(
                 name: "FlagSprite",
                 parent: root.transform,
                 resourcesPath: flag.FlagId == _selectedFlagId ? "Sprites/Logistics/flag_selected" : "Sprites/Logistics/flag_normal",
-                worldWidth: 1.25f,
+                worldWidth: 1.15f,
                 useBuildingDiamondAnchor: false,
                 sharedMaterial: true,
                 castShadows: true,
@@ -250,17 +246,15 @@ namespace TheWarOfLogistic.Presentation.Logistics
             };
         }
 
-        /// <summary>
-        /// Generates a slim, graceful curving Catmull-Rom ribbon mesh hugging the smoothed terrain.
-        /// </summary>
         private void SpawnRoadVisual(RoadSegment seg)
         {
             if (seg == null || _roadVisuals.ContainsKey(seg.SegmentId)) return;
 
-            List<Vector3> spline = BuildSmoothSplinePoints(seg.PathCells, subdivisionsPerStep: 4);
-            if (spline.Count < 2) return;
+            List<Vector3> curve = BuildSmoothCurvedPath(seg.PathCells, chaikinPasses: 4);
+            List<Vector3> pts = ResampleEvenly(curve, spacing: 0.45f);
+            if (pts.Count < 2) return;
 
-            int count = spline.Count;
+            int count = pts.Count;
             Vector3[] verts = new Vector3[count * 2];
             Vector2[] uvs = new Vector2[count * 2];
             int[] tris = new int[(count - 1) * 6];
@@ -268,18 +262,17 @@ namespace TheWarOfLogistic.Presentation.Logistics
             float accumDist = 0f;
             for (int i = 0; i < count; i++)
             {
-                Vector3 center = spline[i];
+                Vector3 center = pts[i];
                 Vector3 forward;
-                if (i == 0) forward = (spline[1] - spline[0]).normalized;
-                else if (i == count - 1) forward = (spline[count - 1] - spline[count - 2]).normalized;
-                else forward = (spline[i + 1] - spline[i - 1]).normalized;
+                if (i == 0) forward = (pts[1] - pts[0]);
+                else if (i == count - 1) forward = (pts[count - 1] - pts[count - 2]);
+                else forward = (pts[i + 1] - pts[i - 1]);
 
                 forward.y = 0f;
                 if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
                 forward.Normalize();
 
                 Vector3 right = new Vector3(forward.z, 0f, -forward.x) * RoadHalfWidth;
-
                 Vector3 leftPos = center - right;
                 Vector3 rightPos = center + right;
                 leftPos.y = SampleTerrainY(leftPos.x, leftPos.z) + 0.055f;
@@ -288,7 +281,7 @@ namespace TheWarOfLogistic.Presentation.Logistics
                 verts[i * 2] = leftPos;
                 verts[i * 2 + 1] = rightPos;
 
-                if (i > 0) accumDist += Vector3.Distance(spline[i - 1], center);
+                if (i > 0) accumDist += Vector3.Distance(pts[i - 1], center);
                 float v = accumDist * 0.45f;
                 uvs[i * 2] = new Vector2(0f, v);
                 uvs[i * 2 + 1] = new Vector2(1f, v);
@@ -306,14 +299,14 @@ namespace TheWarOfLogistic.Presentation.Logistics
                 }
             }
 
-            Mesh mesh = new Mesh { name = $"RoadRibbon_{seg.SegmentId}" };
+            Mesh mesh = new Mesh { name = $"CurvedRoad_{seg.SegmentId}" };
             mesh.vertices = verts;
             mesh.uv = uvs;
             mesh.triangles = tris;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
 
-            GameObject go = new GameObject($"RoadRibbon_{seg.SegmentId}");
+            GameObject go = new GameObject($"CurvedRoad_{seg.SegmentId}");
             go.transform.SetParent(_roadsRoot, false);
             MeshFilter mf = go.AddComponent<MeshFilter>();
             mf.sharedMesh = mesh;
@@ -324,7 +317,7 @@ namespace TheWarOfLogistic.Presentation.Logistics
             _roadVisuals[seg.SegmentId] = new RoadVisual
             {
                 Segment = seg,
-                SplinePoints = spline,
+                CurvePoints = pts,
                 MeshObject = go
             };
         }
@@ -337,26 +330,31 @@ namespace TheWarOfLogistic.Presentation.Logistics
             GameObject root = new GameObject($"Carrier_{carrier.CarrierId}");
             root.transform.SetParent(transform, false);
 
-            GameObject body = new GameObject("SettlerBody");
-            body.transform.SetParent(root.transform, false);
-
-            // Crisp miniature medieval settler silhouette (proportionally scaled to buildings & slim roads).
-            CreatePart(body.transform, "Legs", PrimitiveType.Cylinder, new Vector3(0f, 0.16f, 0f), new Vector3(0.22f, 0.16f, 0.22f), _carrierPantsMat);
-            CreatePart(body.transform, "Tunic", PrimitiveType.Cylinder, new Vector3(0f, 0.48f, 0f), new Vector3(0.28f, 0.24f, 0.26f), _carrierTunicMat);
-            CreatePart(body.transform, "Head", PrimitiveType.Sphere, new Vector3(0f, 0.82f, 0f), new Vector3(0.24f, 0.24f, 0.24f), _carrierSkinMat);
-            CreatePart(body.transform, "Cap", PrimitiveType.Sphere, new Vector3(0f, 0.90f, 0f), new Vector3(0.26f, 0.14f, 0.26f), _carrierHatMat);
+            // Delicate, well-proportioned painted miniature settler (matches our 2.5D isometric scale!).
+            float settlerWidth = 0.88f;
+            GameObject spriteCard = IsometricSpriteUtility.CreateSpriteCard(
+                name: "SettlerSprite",
+                parent: root.transform,
+                resourcesPath: "Sprites/Characters/carrier",
+                worldWidth: settlerWidth,
+                useBuildingDiamondAnchor: false,
+                sharedMaterial: true,
+                castShadows: true,
+                out _
+            );
 
             GameObject anchor = new GameObject("CarryAnchor");
-            anchor.transform.SetParent(body.transform, false);
-            anchor.transform.localPosition = new Vector3(0f, 0.56f, 0.26f);
+            anchor.transform.SetParent(root.transform, false);
+            anchor.transform.localPosition = new Vector3(0f, 0.44f, -0.14f);
 
             CarrierVisual cv = new CarrierVisual
             {
                 Agent = carrier,
                 Road = roadVis,
                 Root = root,
-                Body = body.transform,
-                CarryAnchor = anchor.transform
+                SpriteTransform = spriteCard.transform,
+                CarryAnchor = anchor.transform,
+                BaseWidth = settlerWidth
             };
 
             _carrierVisuals[carrier.CarrierId] = cv;
@@ -365,29 +363,27 @@ namespace TheWarOfLogistic.Presentation.Logistics
 
         private void UpdateCarrierVisual(CarrierVisual cv, float time)
         {
-            List<Vector3> pts = cv.Road.SplinePoints;
+            List<Vector3> pts = cv.Road.CurvePoints;
             if (pts == null || pts.Count == 0) return;
 
-            Vector3 pos = EvaluateSpline(pts, cv.Agent.ProgressAlongPath, out Vector3 tangent);
+            Vector3 pos = EvaluateCurve(pts, cv.Agent.ProgressAlongPath, out Vector3 tangent);
             cv.Root.transform.position = pos;
 
             bool isWalking = cv.Agent.State != CarrierState.IdleAtCenter;
-            if (tangent.sqrMagnitude > 0.0001f)
-            {
-                float moveSign = cv.Agent.TargetProgress >= cv.Agent.ProgressAlongPath ? 1f : -1f;
-                Vector3 look = tangent * moveSign;
-                look.y = 0f;
-                if (look.sqrMagnitude > 0.0001f)
-                {
-                    Quaternion targetRot = Quaternion.LookRotation(look.normalized, Vector3.up);
-                    cv.Root.transform.rotation = Quaternion.Slerp(cv.Root.transform.rotation, targetRot, Time.deltaTime * 14f);
-                }
-            }
-
-            if (cv.Body != null)
+            if (cv.SpriteTransform != null)
             {
                 float bob = isWalking ? Mathf.Abs(Mathf.Sin(time * 10.5f + cv.Agent.CarrierId)) * 0.08f : 0f;
-                cv.Body.localPosition = new Vector3(0f, bob, 0f);
+                cv.SpriteTransform.localPosition = new Vector3(0f, bob, 0f);
+
+                if (isWalking && tangent.sqrMagnitude > 0.0001f)
+                {
+                    float moveSign = cv.Agent.TargetProgress >= cv.Agent.ProgressAlongPath ? 1f : -1f;
+                    Vector3 vel = tangent * moveSign;
+                    float screenRightDot = vel.x * 0.707f - vel.z * 0.707f;
+                    Vector3 s = cv.SpriteTransform.localScale;
+                    s.x = (screenRightDot < -0.01f) ? -cv.BaseWidth : cv.BaseWidth;
+                    cv.SpriteTransform.localScale = s;
+                }
             }
 
             string desiredRes = cv.Agent.CarriedGood != null ? cv.Agent.CarriedGood.ResourceId : null;
@@ -402,7 +398,7 @@ namespace TheWarOfLogistic.Presentation.Logistics
                 cv.CurrentCarryResourceId = desiredRes;
                 if (!string.IsNullOrEmpty(desiredRes) && cv.CarryAnchor != null)
                 {
-                    cv.CurrentCarryProp = CreateMiniCargoProp(desiredRes, cv.CarryAnchor);
+                    cv.CurrentCarryProp = CreateCargoSprite(desiredRes, cv.CarryAnchor, 0.52f);
                 }
             }
         }
@@ -427,60 +423,155 @@ namespace TheWarOfLogistic.Presentation.Logistics
             for (int i = 0; i < goods.Count; i++)
             {
                 float angle = (i / (float)Mathf.Max(1, goods.Count)) * Mathf.PI * 2f;
-                float radius = 0.50f;
-                Vector3 localPos = new Vector3(Mathf.Cos(angle) * radius, 0.12f, Mathf.Sin(angle) * radius);
+                float radius = 0.52f;
+                Vector3 localPos = new Vector3(Mathf.Cos(angle) * radius, 0.03f, Mathf.Sin(angle) * radius);
 
-                GameObject prop = CreateMiniCargoProp(goods[i].ResourceId, vis.GoodsRoot);
+                GameObject prop = CreateCargoSprite(goods[i].ResourceId, vis.GoodsRoot, 0.52f);
                 prop.transform.localPosition = localPos;
-                prop.transform.localRotation = Quaternion.Euler(0f, angle * Mathf.Rad2Deg, 0f);
             }
         }
 
-        private List<Vector3> BuildSmoothSplinePoints(List<GridCoord> cells, int subdivisionsPerStep)
+        /// <summary>
+        /// Simplifies rigid A* grid steps into clean waypoints and applies multi-pass Chaikin corner-cutting
+        /// so every road is a graceful, sweeping natural curve with ZERO right-angle grid corners!
+        /// </summary>
+        private List<Vector3> BuildSmoothCurvedPath(List<GridCoord> cells, int chaikinPasses)
         {
-            List<Vector3> ctrl = new List<Vector3>(cells.Count);
+            List<Vector3> raw = new List<Vector3>(cells.Count);
             for (int i = 0; i < cells.Count; i++)
             {
-                ctrl.Add(CellCenterPos(cells[i]));
+                raw.Add(CellCenterPos(cells[i]));
             }
+            if (raw.Count <= 2) return raw;
 
-            if (ctrl.Count <= 2) return ctrl;
+            // Step 1: Simplify staircase grid points with Douglas-Peucker (epsilon = 1.1 world units).
+            List<Vector3> simplified = SimplifyDouglasPeucker(raw, epsilon: 1.1f);
 
-            List<Vector3> result = new List<Vector3>((ctrl.Count - 1) * subdivisionsPerStep + 1);
-            for (int i = 0; i < ctrl.Count - 1; i++)
+            // Step 2: If the simplified path is a straight 2-point line over a medium/long distance,
+            // add a gentle organic curve midpoint so it feels like a natural trodden footpath!
+            if (simplified.Count == 2)
             {
-                Vector3 p0 = ctrl[Mathf.Max(0, i - 1)];
-                Vector3 p1 = ctrl[i];
-                Vector3 p2 = ctrl[i + 1];
-                Vector3 p3 = ctrl[Mathf.Min(ctrl.Count - 1, i + 2)];
-
-                for (int s = 0; s < subdivisionsPerStep; s++)
+                Vector3 a = simplified[0];
+                Vector3 b = simplified[1];
+                float dist = Vector3.Distance(a, b);
+                if (dist > 4.5f)
                 {
-                    float t = s / (float)subdivisionsPerStep;
-                    Vector3 pt = CatmullRom(p0, p1, p2, p3, t);
-                    pt.y = SampleTerrainY(pt.x, pt.z);
-                    result.Add(pt);
+                    Vector3 dir = (b - a).normalized;
+                    Vector3 perp = new Vector3(-dir.z, 0f, dir.x);
+                    float side = ((cells[0].X + cells[cells.Count - 1].Z) % 2 == 0) ? 1f : -1f;
+                    Vector3 mid = (a + b) * 0.5f + perp * (Mathf.Min(1.25f, dist * 0.09f) * side);
+                    mid.y = SampleTerrainY(mid.x, mid.z);
+                    simplified.Insert(1, mid);
                 }
             }
-            Vector3 last = ctrl[ctrl.Count - 1];
-            last.y = SampleTerrainY(last.x, last.z);
-            result.Add(last);
-            return result;
+
+            // Step 3: Multi-pass Chaikin corner-cutting rounds every corner into a silky smooth arc!
+            List<Vector3> current = simplified;
+            for (int pass = 0; pass < chaikinPasses; pass++)
+            {
+                if (current.Count < 3) break;
+                List<Vector3> next = new List<Vector3>(current.Count * 2);
+                next.Add(current[0]); // Keep exact start Flag anchor.
+
+                for (int i = 0; i < current.Count - 1; i++)
+                {
+                    Vector3 p0 = current[i];
+                    Vector3 p1 = current[i + 1];
+                    Vector3 q = Vector3.Lerp(p0, p1, 0.25f);
+                    Vector3 r = Vector3.Lerp(p0, p1, 0.75f);
+                    q.y = SampleTerrainY(q.x, q.z);
+                    r.y = SampleTerrainY(r.x, r.z);
+                    next.Add(q);
+                    next.Add(r);
+                }
+
+                next.Add(current[current.Count - 1]); // Keep exact end Flag anchor.
+                current = next;
+            }
+
+            return current;
         }
 
-        private static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
+        private static List<Vector3> SimplifyDouglasPeucker(List<Vector3> pts, float epsilon)
         {
-            float t2 = t * t;
-            float t3 = t2 * t;
-            return 0.5f * (
-                (2f * p1) +
-                (-p0 + p2) * t +
-                (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 +
-                (-p0 + 3f * p1 - 3f * p2 + p3) * t3
-            );
+            if (pts.Count <= 2) return new List<Vector3>(pts);
+
+            float maxDist = 0f;
+            int splitIndex = 0;
+            Vector3 start = pts[0];
+            Vector3 end = pts[pts.Count - 1];
+
+            for (int i = 1; i < pts.Count - 1; i++)
+            {
+                float d = PerpendicularDistanceXZ(pts[i], start, end);
+                if (d > maxDist)
+                {
+                    maxDist = d;
+                    splitIndex = i;
+                }
+            }
+
+            if (maxDist > epsilon)
+            {
+                List<Vector3> left = SimplifyDouglasPeucker(pts.GetRange(0, splitIndex + 1), epsilon);
+                List<Vector3> right = SimplifyDouglasPeucker(pts.GetRange(splitIndex, pts.Count - splitIndex), epsilon);
+                left.RemoveAt(left.Count - 1);
+                left.AddRange(right);
+                return left;
+            }
+
+            return new List<Vector3> { start, end };
         }
 
-        private static Vector3 EvaluateSpline(List<Vector3> pts, float t, out Vector3 tangent)
+        private static float PerpendicularDistanceXZ(Vector3 p, Vector3 a, Vector3 b)
+        {
+            float dx = b.x - a.x;
+            float dz = b.z - a.z;
+            float lenSq = dx * dx + dz * dz;
+            if (lenSq < 0.0001f)
+            {
+                return Mathf.Sqrt((p.x - a.x) * (p.x - a.x) + (p.z - a.z) * (p.z - a.z));
+            }
+
+            float t = Mathf.Clamp01(((p.x - a.x) * dx + (p.z - a.z) * dz) / lenSq);
+            float projX = a.x + t * dx;
+            float projZ = a.z + t * dz;
+            return Mathf.Sqrt((p.x - projX) * (p.x - projX) + (p.z - projZ) * (p.z - projZ));
+        }
+
+        private List<Vector3> ResampleEvenly(List<Vector3> pts, float spacing)
+        {
+            if (pts.Count <= 2) return pts;
+            List<Vector3> res = new List<Vector3> { pts[0] };
+            float accum = 0f;
+
+            for (int i = 1; i < pts.Count; i++)
+            {
+                Vector3 prev = pts[i - 1];
+                Vector3 curr = pts[i];
+                float segLen = Vector3.Distance(prev, curr);
+                if (segLen < 0.001f) continue;
+
+                float d = spacing - accum;
+                while (d <= segLen)
+                {
+                    Vector3 sample = Vector3.Lerp(prev, curr, d / segLen);
+                    sample.y = SampleTerrainY(sample.x, sample.z);
+                    res.Add(sample);
+                    d += spacing;
+                }
+                accum = segLen - (d - spacing);
+            }
+
+            Vector3 last = pts[pts.Count - 1];
+            if (Vector3.Distance(res[res.Count - 1], last) > 0.1f)
+            {
+                res.Add(last);
+            }
+            return res;
+        }
+
+        private static Vector3 EvaluateCurve(List<Vector3> pts, float t, out Vector3 tangent)
         {
             t = Mathf.Clamp01(t);
             int last = pts.Count - 1;
@@ -509,36 +600,26 @@ namespace TheWarOfLogistic.Presentation.Logistics
             return _gridView != null ? _gridView.SampleWorldElevation(wx, wz) : 1.4f;
         }
 
-        private GameObject CreateMiniCargoProp(string resourceId, Transform parent)
+        private static GameObject CreateCargoSprite(string resourceId, Transform parent, float width)
         {
-            GameObject prop;
+            string path;
             switch (resourceId)
             {
-                case ResourceIds.Timber:
-                    prop = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    prop.transform.SetParent(parent, false);
-                    prop.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                    prop.transform.localScale = new Vector3(0.16f, 0.26f, 0.16f);
-                    prop.GetComponent<Renderer>().sharedMaterial = _cargoLogMat;
-                    break;
-                case ResourceIds.Planks:
-                    prop = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    prop.transform.SetParent(parent, false);
-                    prop.transform.localScale = new Vector3(0.42f, 0.12f, 0.20f);
-                    prop.GetComponent<Renderer>().sharedMaterial = _cargoPlankMat;
-                    break;
-                default:
-                    prop = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    prop.transform.SetParent(parent, false);
-                    prop.transform.localScale = new Vector3(0.24f, 0.20f, 0.24f);
-                    prop.GetComponent<Renderer>().sharedMaterial = _cargoStoneMat;
-                    break;
+                case ResourceIds.Timber: path = "Sprites/Logistics/cargo_timber"; break;
+                case ResourceIds.Planks: path = "Sprites/Logistics/cargo_planks"; break;
+                default:                 path = "Sprites/Logistics/cargo_stone"; break;
             }
 
-            prop.name = $"Cargo_{resourceId}";
-            Collider col = prop.GetComponent<Collider>();
-            if (col != null) Destroy(col);
-            return prop;
+            return IsometricSpriteUtility.CreateSpriteCard(
+                name: $"Cargo_{resourceId}",
+                parent: parent,
+                resourcesPath: path,
+                worldWidth: width,
+                useBuildingDiamondAnchor: false,
+                sharedMaterial: true,
+                castShadows: false,
+                out _
+            );
         }
 
         private static string BuildGoodsSignature(List<GoodItem> goods)
@@ -552,18 +633,6 @@ namespace TheWarOfLogistic.Presentation.Logistics
             return new string(chars);
         }
 
-        private static void CreatePart(Transform parent, string name, PrimitiveType type, Vector3 pos, Vector3 scale, Material mat)
-        {
-            GameObject go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = pos;
-            go.transform.localScale = scale;
-            Collider col = go.GetComponent<Collider>();
-            if (col != null) Destroy(col);
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-        }
-
         private void CreateMaterials()
         {
             Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
@@ -571,8 +640,7 @@ namespace TheWarOfLogistic.Presentation.Logistics
             Shader urpUnlit = Shader.Find("Universal Render Pipeline/Unlit");
             if (urpUnlit == null) urpUnlit = Shader.Find("Unlit/Color");
 
-            // Crisp warm sandy medieval footpath material using our real painted dirt road texture.
-            _dirtRoadRibbonMat = MakeLitMat(urpLit, new Color(0.94f, 0.85f, 0.67f), 0.06f);
+            _dirtRoadRibbonMat = MakeLitMat(urpLit, new Color(0.95f, 0.87f, 0.70f), 0.05f);
             Texture2D dirtTex = Resources.Load<Texture2D>("Environment/tex_dirt_road");
             if (dirtTex != null)
             {
@@ -580,7 +648,7 @@ namespace TheWarOfLogistic.Presentation.Logistics
                 if (_dirtRoadRibbonMat.HasProperty("_BaseMap")) _dirtRoadRibbonMat.SetTexture("_BaseMap", dirtTex);
             }
 
-            _cobbleRoadRibbonMat = MakeLitMat(urpLit, new Color(0.86f, 0.84f, 0.79f), 0.14f);
+            _cobbleRoadRibbonMat = MakeLitMat(urpLit, new Color(0.86f, 0.85f, 0.81f), 0.12f);
             Texture2D rockTex = Resources.Load<Texture2D>("Environment/tex_rock_ground");
             if (rockTex != null)
             {
@@ -590,15 +658,6 @@ namespace TheWarOfLogistic.Presentation.Logistics
 
             _previewValidMat = MakeTransparentUnlitMat(urpUnlit, new Color(0.98f, 0.86f, 0.30f, 0.78f));
             _previewInvalidMat = MakeTransparentUnlitMat(urpUnlit, new Color(0.92f, 0.24f, 0.20f, 0.70f));
-
-            _carrierTunicMat = MakeLitMat(urpLit, new Color(0.20f, 0.42f, 0.64f), 0.08f);
-            _carrierPantsMat = MakeLitMat(urpLit, new Color(0.26f, 0.20f, 0.15f), 0.08f);
-            _carrierSkinMat = MakeLitMat(urpLit, new Color(0.92f, 0.76f, 0.62f), 0.10f);
-            _carrierHatMat = MakeLitMat(urpLit, new Color(0.50f, 0.30f, 0.16f), 0.08f);
-
-            _cargoLogMat = MakeLitMat(urpLit, new Color(0.42f, 0.27f, 0.15f), 0.08f);
-            _cargoPlankMat = MakeLitMat(urpLit, new Color(0.86f, 0.70f, 0.42f), 0.10f);
-            _cargoStoneMat = MakeLitMat(urpLit, new Color(0.74f, 0.73f, 0.69f), 0.12f);
         }
 
         private static Material MakeLitMat(Shader shader, Color color, float smoothness)

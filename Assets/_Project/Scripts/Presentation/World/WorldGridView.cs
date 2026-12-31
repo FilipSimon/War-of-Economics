@@ -6,11 +6,12 @@ using UnityEngine;
 namespace TheWarOfLogistic.Presentation.World
 {
     /// <summary>
-    /// Unity View layer for the pure-C# WorldGrid:
-    /// - Smooth subdivided URP terrain with vibrant emerald meadow, sandy riverbanks, and sculpted rocky mountains
+    /// Unity View layer for the pure-C# WorldGrid in pure Orthographic 2.5D Painterly style:
+    /// - Smooth subdivided URP terrain with vibrant emerald meadow, golden sandy riverbanks,
+    ///   and sculpted alpine rocky mountains
     /// - Clear sunlit turquoise-blue flowing river
-    /// - Lush AI-painted broadleaf oak groves + crisp dark-emerald alpine spruce forests
-    /// - Natural clustered pale-limestone boulder piles nestled in the grass for Stonecutters
+    /// - 100% cohesive hand-painted oak forest & natural rounded limestone boulder piles
+    ///   (ZERO raw Unity primitive cones, cylinders, or cartoon outlines!)
     /// </summary>
     public sealed class WorldGridView : MonoBehaviour
     {
@@ -39,17 +40,6 @@ namespace TheWarOfLogistic.Presentation.World
         private GameObject _hoverCursorObject;
         private Material _hoverMaterial;
 
-        // Clean shared procedural meshes for alpine spruce trees & smooth rounded limestone boulders.
-        private Mesh _spruceTrunkMesh;
-        private Mesh _spruceConeMesh;
-        private Mesh _boulderMeshA;
-        private Mesh _boulderMeshB;
-        private Material _spruceTrunkMat;
-        private Material _spruceDarkMat;
-        private Material _spruceMidMat;
-        private Material _limestoneMat;
-        private Material _limestoneLightMat;
-
         private bool _usingCustomTerrainShader;
 
         public bool IsGridOverlayVisible => _gridOverlayObject != null && _gridOverlayObject.activeSelf;
@@ -59,12 +49,12 @@ namespace TheWarOfLogistic.Presentation.World
             _grid = grid;
             _eventBus = eventBus;
 
-            CreateSharedMaterialsAndMeshes();
+            CreateTerrainMaterial();
             BuildTerrainMesh();
             BuildWaterSurface();
             BuildGridOverlay();
             BuildHoverCursor();
-            PopulateNaturalProps();
+            PopulatePaintedNaturalProps();
 
             _eventBus?.Subscribe<CellChangedEvent>(OnCellChanged);
         }
@@ -75,8 +65,8 @@ namespace TheWarOfLogistic.Presentation.World
         }
 
         /// <summary>
-        /// Samples exact smoothed terrain height at any world XZ position so roads, flags,
-        /// buildings, and carriers rest flush on the ground with zero floating or clipping.
+        /// Samples exact smoothed terrain height at any world XZ position so curved roads,
+        /// flags, buildings, and settlers rest flush on the ground.
         /// </summary>
         public float SampleWorldElevation(float worldX, float worldZ)
         {
@@ -180,30 +170,10 @@ namespace TheWarOfLogistic.Presentation.World
             }
         }
 
-        private void CreateSharedMaterialsAndMeshes()
+        private void CreateTerrainMaterial()
         {
-            _spruceTrunkMesh = PainterlyMeshFactory.CreateTaperedCylinder(0.20f, 0.08f, 1.35f, 6);
-            _spruceConeMesh = PainterlyMeshFactory.CreateStylizedCone(1.0f, 1.95f, 7, 0.10f);
-            _boulderMeshA = PainterlyMeshFactory.CreateFacetedBlob(0.55f, 0.22f, 511, 0.68f);
-            _boulderMeshB = PainterlyMeshFactory.CreateFacetedBlob(0.48f, 0.24f, 619, 0.62f);
-
             Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
             if (urpLit == null) urpLit = Shader.Find("Standard");
-
-            _spruceTrunkMat = MakeLitMat(urpLit, new Color(0.29f, 0.20f, 0.13f), 0.06f);
-            _spruceDarkMat = MakeLitMat(urpLit, new Color(0.11f, 0.30f, 0.12f), 0.08f);
-            _spruceMidMat = MakeLitMat(urpLit, new Color(0.16f, 0.38f, 0.15f), 0.08f);
-
-            Texture2D rockTex = Resources.Load<Texture2D>("Environment/tex_rock_ground");
-            _limestoneMat = MakeLitMat(urpLit, new Color(0.76f, 0.74f, 0.69f), 0.10f);
-            _limestoneLightMat = MakeLitMat(urpLit, new Color(0.84f, 0.82f, 0.77f), 0.10f);
-            if (rockTex != null)
-            {
-                _limestoneMat.mainTexture = rockTex;
-                _limestoneLightMat.mainTexture = rockTex;
-                if (_limestoneMat.HasProperty("_BaseMap")) _limestoneMat.SetTexture("_BaseMap", rockTex);
-                if (_limestoneLightMat.HasProperty("_BaseMap")) _limestoneLightMat.SetTexture("_BaseMap", rockTex);
-            }
 
             Shader terrainShader = Shader.Find("Custom/PainterlyTerrainURP");
             if (terrainShader == null)
@@ -213,6 +183,7 @@ namespace TheWarOfLogistic.Presentation.World
 
             Texture2D meadowTex = Resources.Load<Texture2D>("Environment/tex_meadow");
             Texture2D roadTex = Resources.Load<Texture2D>("Environment/tex_dirt_road");
+            Texture2D rockTex = Resources.Load<Texture2D>("Environment/tex_rock_ground");
 
             if (terrainShader != null && meadowTex != null && roadTex != null && rockTex != null)
             {
@@ -229,7 +200,7 @@ namespace TheWarOfLogistic.Presentation.World
             else
             {
                 _usingCustomTerrainShader = false;
-                _terrainMaterial = MakeLitMat(urpLit, new Color(0.45f, 0.62f, 0.22f), 0.08f);
+                _terrainMaterial = new Material(urpLit) { color = new Color(0.45f, 0.62f, 0.22f) };
             }
         }
 
@@ -403,8 +374,7 @@ namespace TheWarOfLogistic.Presentation.World
 
         private static Color TerrainToSplatColor(TerrainType terrain)
         {
-            // Roads are rendered as crisp slim Catmull-Rom ribbon meshes on top of grass,
-            // so DirtRoad cells stay clean meadow underneath instead of blurry muddy blobs!
+            // Roads render as crisp slim Chaikin spline ribbons on top of fresh grass!
             switch (terrain)
             {
                 case TerrainType.Meadow:      return new Color(1f, 0f, 0f, 0f);
@@ -515,7 +485,7 @@ namespace TheWarOfLogistic.Presentation.World
             {
                 Shader fallback = Shader.Find("Universal Render Pipeline/Lit");
                 if (fallback == null) fallback = Shader.Find("Standard");
-                _waterMaterial = MakeLitMat(fallback, new Color(0.32f, 0.62f, 0.74f, 0.85f), 0.85f);
+                _waterMaterial = new Material(fallback) { color = new Color(0.32f, 0.62f, 0.74f, 0.85f) };
             }
 
             mr.sharedMaterial = _waterMaterial;
@@ -643,13 +613,12 @@ namespace TheWarOfLogistic.Presentation.World
             _hoverCursorObject.SetActive(false);
         }
 
-        private void PopulateNaturalProps()
+        private void PopulatePaintedNaturalProps()
         {
-            _propsRoot = new GameObject("NaturalProps").transform;
+            _propsRoot = new GameObject("PaintedNaturalProps").transform;
             _propsRoot.SetParent(transform, false);
 
             System.Random rng = new System.Random(4201);
-            float centerX = _grid.Width * 0.5f;
 
             for (int z = 0; z < _grid.Height; z++)
             {
@@ -665,115 +634,47 @@ namespace TheWarOfLogistic.Presentation.World
                     float pz = wz + jitterZ;
                     float elev = SampleWorldElevation(px, pz);
 
-                    GameObject prop = null;
+                    string spritePath = null;
+                    float width = 3.2f;
 
                     if (cell.ResourceNode == ResourceNodeType.Timber)
                     {
-                        // Dense dark-emerald alpine spruce forests on the eastern foothills & near mountains;
-                        // lush painted broadleaf oak groves along the western riverbanks & south.
-                        bool spruceZone = (x > centerX + 4f) || (z > _grid.Height * 0.68f);
-                        if (spruceZone && rng.NextDouble() < 0.85)
-                        {
-                            prop = CreateAlpineSpruce(new Vector3(px, elev - 0.06f, pz), rng);
-                        }
-                        else
-                        {
-                            double roll = rng.NextDouble();
-                            string path = roll < 0.45
-                                ? "Sprites/Environment/tree_oak"
-                                : (roll < 0.80 ? "Sprites/Environment/tree_oak_deep" : "Sprites/Environment/tree_oak_warm");
-                            float width = 3.0f + (float)rng.NextDouble() * 1.45f;
-
-                            prop = IsometricSpriteUtility.CreateSpriteCard(
-                                name: $"Oak_{x}_{z}",
-                                parent: _propsRoot,
-                                resourcesPath: path,
-                                worldWidth: width,
-                                useBuildingDiamondAnchor: false,
-                                sharedMaterial: true,
-                                castShadows: true,
-                                out _
-                            );
-                            prop.transform.position = new Vector3(px, elev - 0.06f, pz);
-                            if (rng.NextDouble() < 0.5)
-                            {
-                                Vector3 s = prop.transform.localScale;
-                                s.x = -s.x;
-                                prop.transform.localScale = s;
-                            }
-                        }
+                        double roll = rng.NextDouble();
+                        spritePath = roll < 0.42
+                            ? "Sprites/Environment/tree_oak"
+                            : (roll < 0.78 ? "Sprites/Environment/tree_oak_deep" : "Sprites/Environment/tree_oak_warm");
+                        width = 3.1f + (float)rng.NextDouble() * 1.45f;
                     }
                     else if (cell.ResourceNode == ResourceNodeType.Stone || cell.ResourceNode == ResourceNodeType.IronOre)
                     {
-                        prop = CreateNaturalLimestonePile(new Vector3(px, elev - 0.04f, pz), rng);
+                        spritePath = "Sprites/Environment/rock_stone";
+                        width = 1.95f + (float)rng.NextDouble() * 0.90f;
                     }
 
-                    if (prop != null)
+                    if (string.IsNullOrEmpty(spritePath)) continue;
+
+                    GameObject card = IsometricSpriteUtility.CreateSpriteCard(
+                        name: $"{cell.ResourceNode}_{x}_{z}",
+                        parent: _propsRoot,
+                        resourcesPath: spritePath,
+                        worldWidth: width,
+                        useBuildingDiamondAnchor: false,
+                        sharedMaterial: true,
+                        castShadows: true,
+                        out _
+                    );
+                    card.transform.position = new Vector3(px, elev - 0.06f, pz);
+
+                    if (rng.NextDouble() < 0.5)
                     {
-                        if (prop.transform.parent == null) prop.transform.SetParent(_propsRoot, true);
-                        _propInstances[cell.Coord] = prop;
+                        Vector3 s = card.transform.localScale;
+                        s.x = -s.x;
+                        card.transform.localScale = s;
                     }
+
+                    _propInstances[cell.Coord] = card;
                 }
             }
-        }
-
-        private GameObject CreateAlpineSpruce(Vector3 pos, System.Random rng)
-        {
-            GameObject root = new GameObject("AlpineSpruce");
-            root.transform.SetParent(_propsRoot, false);
-            root.transform.position = pos;
-            float scale = 0.82f + (float)rng.NextDouble() * 0.58f;
-            root.transform.localScale = Vector3.one * scale;
-            root.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
-
-            AddMeshChild(root.transform, "Trunk", _spruceTrunkMesh, _spruceTrunkMat, Vector3.zero, Vector3.one);
-            Material mat = rng.NextDouble() < 0.55 ? _spruceDarkMat : _spruceMidMat;
-            AddMeshChild(root.transform, "Tier1", _spruceConeMesh, mat, new Vector3(0f, 0.55f, 0f), new Vector3(1.10f, 1.05f, 1.10f));
-            AddMeshChild(root.transform, "Tier2", _spruceConeMesh, mat, new Vector3(0f, 1.48f, 0f), new Vector3(0.84f, 0.96f, 0.84f));
-            AddMeshChild(root.transform, "Tier3", _spruceConeMesh, _spruceMidMat, new Vector3(0f, 2.35f, 0f), new Vector3(0.56f, 0.88f, 0.56f));
-            return root;
-        }
-
-        /// <summary>
-        /// Natural clustered pale-limestone boulder pile nestled organically into the grass
-        /// (replaces paper-cutout rock triangles with grounded Settlers-style quarry stones).
-        /// </summary>
-        private GameObject CreateNaturalLimestonePile(Vector3 pos, System.Random rng)
-        {
-            GameObject root = new GameObject("StoneDepositPile");
-            root.transform.SetParent(_propsRoot, false);
-            root.transform.position = pos;
-            root.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
-
-            float mainScale = 0.85f + (float)rng.NextDouble() * 0.55f;
-            AddMeshChild(root.transform, "BoulderMain", _boulderMeshA, _limestoneLightMat,
-                new Vector3(0f, 0.22f * mainScale, 0f), new Vector3(1.15f, 0.85f, 1.05f) * mainScale);
-            AddMeshChild(root.transform, "BoulderSideA", _boulderMeshB, _limestoneMat,
-                new Vector3(0.52f * mainScale, 0.16f * mainScale, 0.24f * mainScale), new Vector3(0.78f, 0.65f, 0.72f) * mainScale);
-            AddMeshChild(root.transform, "BoulderSideB", _boulderMeshB, _limestoneLightMat,
-                new Vector3(-0.44f * mainScale, 0.14f * mainScale, -0.28f * mainScale), new Vector3(0.68f, 0.55f, 0.64f) * mainScale);
-            return root;
-        }
-
-        private static void AddMeshChild(Transform parent, string name, Mesh mesh, Material mat, Vector3 localPos, Vector3 localScale)
-        {
-            GameObject child = new GameObject(name);
-            child.transform.SetParent(parent, false);
-            child.transform.localPosition = localPos;
-            child.transform.localScale = localScale;
-            MeshFilter mf = child.AddComponent<MeshFilter>();
-            mf.sharedMesh = mesh;
-            MeshRenderer mr = child.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = mat;
-        }
-
-        private static Material MakeLitMat(Shader shader, Color color, float smoothness)
-        {
-            Material mat = new Material(shader);
-            mat.color = color;
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
-            return mat;
         }
     }
 }
