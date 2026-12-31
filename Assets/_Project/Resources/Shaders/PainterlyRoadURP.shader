@@ -3,9 +3,9 @@ Shader "Custom/PainterlyRoadURP"
     Properties
     {
         _MainTex ("Road Dirt Texture", 2D) = "white" {}
-        _Color ("Road Tint", Color) = (0.98, 0.90, 0.72, 1)
+        _Color ("Road Tint", Color) = (1.06, 0.97, 0.80, 1)
         _EdgeSoftness ("Edge Feather Width", Range(0.05, 0.45)) = 0.28
-        _RutStrength ("Wagon Rut Shading", Range(0, 0.35)) = 0.14
+        _RutStrength ("Wagon Rut Shading", Range(0, 0.40)) = 0.17
     }
 
     SubShader
@@ -90,25 +90,35 @@ Shader "Custom/PainterlyRoadURP"
 
             half4 frag(Varyings IN) : SV_Target
             {
-                // World-space tiling prevents stretching along curves.
-                half3 texCol = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.positionWS.xz * 0.22).rgb;
+                // World-space tiling prevents stretching along sweeping curves.
+                half3 texCol = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.positionWS.xz * 0.24).rgb;
                 half3 albedo = texCol * _Color.rgb;
 
-                // Subtle dual wagon-wheel tracks down the center of the path.
                 float distFromCenter = abs(IN.uv.x - 0.5) * 2.0; // 0 = center, 1 = edge
-                float rut = exp(-pow((distFromCenter - 0.36) * 5.0, 2.0));
-                albedo *= (1.0h - (half)(rut * _RutStrength));
 
-                // Organic noisy feathered edge blending seamlessly into meadow grass.
-                float edgeNoise = (Noise2D(IN.positionWS.xz * 1.85) - 0.5) * 0.22;
+                // Warm sunlit packed center ridge + dual trodden wagon-wheel tracks.
+                float centerRidge = exp(-pow(distFromCenter * 4.2, 2.0));
+                float rut = exp(-pow((distFromCenter - 0.36) * 5.2, 2.0));
+                albedo *= (1.0h + (half)(centerRidge * 0.08) - (half)(rut * _RutStrength));
+
+                // Subtle pebble/soil mottling matching the courtyards of headquarters & woodcutter.
+                float mottle = Noise2D(IN.positionWS.xz * 2.6) * 0.6 + Noise2D(IN.positionWS.xz * 5.4) * 0.4;
+                albedo *= lerp(0.88h, 1.08h, (half)mottle);
+
+                // Subtle darkened worn shoulder where dirt path meets meadow grass.
+                float shoulder = smoothstep(0.55, 0.88, distFromCenter);
+                albedo *= lerp(1.0h, 0.78h, (half)shoulder);
+
+                // Organic noisy feathered edge blending seamlessly into grass.
+                float edgeNoise = (Noise2D(IN.positionWS.xz * 2.1) - 0.5) * 0.24;
                 float distFromEdge = min(IN.uv.x, 1.0 - IN.uv.x) + edgeNoise;
                 half alpha = smoothstep(0.02, _EdgeSoftness, distFromEdge);
 
                 Light mainLight = GetMainLight();
                 half NdotL = saturate(dot(normalize(IN.normalWS), mainLight.direction));
-                half3 lit = albedo * (mainLight.color * (NdotL * 0.68h) + half3(0.46h, 0.48h, 0.44h));
+                half3 lit = albedo * lerp(half3(0.54h, 0.56h, 0.50h), mainLight.color * (NdotL * 0.46h) + half3(0.42h, 0.44h, 0.38h), 0.78h);
 
-                return half4(lit, alpha * 0.94h);
+                return half4(lit, alpha * 0.96h);
             }
             ENDHLSL
         }

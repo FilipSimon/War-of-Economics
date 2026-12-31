@@ -1,12 +1,14 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace TheWarOfLogistic.Presentation.World
 {
     /// <summary>
-    /// Helper for creating crisp 2.5D camera-aligned painted sprites in Unity URP
-    /// with shared bottom-anchored meshes, cached materials, and real-time ground shadows.
+    /// Helper for creating crisp 2.5D orthographic isometric painted sprites in Unity URP
+    /// with shared bottom-anchored meshes, cached materials, and soft painterly ground drop-shadows.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class IsometricSpriteUtility
     {
         public static readonly Quaternion IsometricSpriteRotation = Quaternion.Euler(35.264f, 45f, 0f);
@@ -15,8 +17,21 @@ namespace TheWarOfLogistic.Presentation.World
         private static Mesh _diamondBaseQuad;
         private static Shader _spriteShader;
         private static Shader _ghostShader;
+        private static Material _groundShadowMaterial;
         private static readonly Dictionary<string, Texture2D> _textureCache = new Dictionary<string, Texture2D>();
         private static readonly Dictionary<string, Material> _sharedMaterialCache = new Dictionary<string, Material>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetCaches()
+        {
+            _bottomPivotQuad = null;
+            _diamondBaseQuad = null;
+            _spriteShader = null;
+            _ghostShader = null;
+            _groundShadowMaterial = null;
+            _textureCache.Clear();
+            _sharedMaterialCache.Clear();
+        }
 
         public static Mesh GetBottomPivotQuad()
         {
@@ -25,10 +40,6 @@ namespace TheWarOfLogistic.Presentation.World
             return _bottomPivotQuad;
         }
 
-        /// <summary>
-        /// Quad anchored slightly below its visual bottom (14%) so isometric diamond building bases
-        /// center naturally over their square grid footprints.
-        /// </summary>
         public static Mesh GetBuildingDiamondQuad()
         {
             if (_diamondBaseQuad != null) return _diamondBaseQuad;
@@ -99,7 +110,8 @@ namespace TheWarOfLogistic.Presentation.World
             Texture2D tex = LoadTexture(resourcesPath);
             if (_ghostShader == null)
             {
-                _ghostShader = Shader.Find("Universal Render Pipeline/Unlit");
+                _ghostShader = Shader.Find("Custom/UnlitTransparentURP");
+                if (_ghostShader == null) _ghostShader = Resources.Load<Shader>("Shaders/UnlitTransparentURP");
                 if (_ghostShader == null) _ghostShader = Shader.Find("Unlit/Transparent");
             }
 
@@ -110,17 +122,54 @@ namespace TheWarOfLogistic.Presentation.World
             if (tex != null)
             {
                 mat.mainTexture = tex;
-                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+                if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
             }
-            if (mat.HasProperty("_Surface"))
-            {
-                mat.SetFloat("_Surface", 1f);
-                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                mat.SetInt("_ZWrite", 0);
-                mat.renderQueue = 3008;
-            }
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", new Color(1f, 1f, 1f, 0.72f));
             return mat;
+        }
+
+        public static Material CreateTransparentColorMaterial(string matName, Color color, int renderQueue = 3005)
+        {
+            if (_ghostShader == null)
+            {
+                _ghostShader = Shader.Find("Custom/UnlitTransparentURP");
+                if (_ghostShader == null) _ghostShader = Resources.Load<Shader>("Shaders/UnlitTransparentURP");
+                if (_ghostShader == null) _ghostShader = Shader.Find("Unlit/Color");
+            }
+
+            Material mat = new Material(_ghostShader)
+            {
+                name = matName,
+                renderQueue = renderQueue
+            };
+            mat.color = color;
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
+            return mat;
+        }
+
+        /// <summary>
+        /// Adds a soft painterly elliptical contact drop-shadow lying flat on the grass beneath a sprite
+        /// so buildings, trees, rocks, and settlers feel physically grounded on the terrain.
+        /// </summary>
+        public static GameObject CreateGroundShadow(Transform parent, float width, float depth, Vector3 localOffset)
+        {
+            EnsureGroundShadowMaterial();
+
+            GameObject shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            shadow.name = "ContactShadow";
+            shadow.transform.SetParent(parent, false);
+            shadow.transform.localPosition = localOffset;
+            shadow.transform.localRotation = Quaternion.Euler(90f, 45f, 0f);
+            shadow.transform.localScale = new Vector3(width, depth, 1f);
+
+            Collider col = shadow.GetComponent<Collider>();
+            if (col != null) Object.Destroy(col);
+
+            MeshRenderer mr = shadow.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = _groundShadowMaterial;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            return shadow;
         }
 
         public static GameObject CreateSpriteCard(
@@ -160,6 +209,25 @@ namespace TheWarOfLogistic.Presentation.World
             mr.receiveShadows = false;
 
             return go;
+        }
+
+        private static void EnsureGroundShadowMaterial()
+        {
+            if (_groundShadowMaterial != null) return;
+
+            Shader shadowShader = Shader.Find("Custom/ContactShadowURP");
+            if (shadowShader == null) shadowShader = Resources.Load<Shader>("Shaders/ContactShadowURP");
+            if (shadowShader == null) shadowShader = Shader.Find("Unlit/Transparent");
+
+            _groundShadowMaterial = new Material(shadowShader) { name = "PainterlyContactShadowMat" };
+            if (_groundShadowMaterial.HasProperty("_Color"))
+            {
+                _groundShadowMaterial.SetColor("_Color", new Color(0.04f, 0.08f, 0.02f, 0.40f));
+            }
+            if (_groundShadowMaterial.HasProperty("_Softness"))
+            {
+                _groundShadowMaterial.SetFloat("_Softness", 0.86f);
+            }
         }
 
         private static Mesh CreateAnchoredQuad(string meshName, float bottomOffsetNormalized)

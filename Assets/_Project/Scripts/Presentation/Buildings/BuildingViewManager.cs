@@ -124,8 +124,12 @@ namespace TheWarOfLogistic.Presentation.Buildings
                 return;
             }
 
+            // Soft painterly contact shadow grounding the building onto the meadow.
+            float shadowW = bp.FootprintWidth * _grid.CellSize * 1.48f;
+            float shadowD = bp.FootprintHeight * _grid.CellSize * 1.18f;
+            IsometricSpriteUtility.CreateGroundShadow(root.transform, shadowW, shadowD, new Vector3(0.24f, 0.03f, -0.24f));
+
             // 2.5D Isometric Painted Sprite sized exactly to match the projected diamond width of the square grid footprint!
-            // Projected horizontal width at 45-deg yaw: (W + H) * CellSize * cos(45deg) ~= (W + H) * CellSize * 0.72f
             float projectedWidth = (bp.FootprintWidth + bp.FootprintHeight) * _grid.CellSize * 0.74f;
             string spritePath = GetBuildingSpritePath(bp.BuildingId);
 
@@ -136,7 +140,7 @@ namespace TheWarOfLogistic.Presentation.Buildings
                 worldWidth: projectedWidth,
                 useBuildingDiamondAnchor: true,
                 sharedMaterial: false, // Per-instance material so _BuildProgress animates independently!
-                castShadows: true,
+                castShadows: false,
                 out Material spriteMat
             );
 

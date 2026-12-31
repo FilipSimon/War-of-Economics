@@ -448,7 +448,7 @@ namespace TheWarOfLogistic.Presentation.World
             waterMesh.RecalculateBounds();
             mf.sharedMesh = waterMesh;
 
-            const int maskScale = 3;
+            const int maskScale = 6;
             int mw = w * maskScale;
             int mh = h * maskScale;
             _waterDepthMap = new Texture2D(mw, mh, TextureFormat.RGBA32, false)
@@ -564,20 +564,11 @@ namespace TheWarOfLogistic.Presentation.World
             lineMesh.SetIndices(indices.ToArray(), MeshTopology.Lines, 0);
             mf.sharedMesh = lineMesh;
 
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
-            if (unlit == null) unlit = Shader.Find("Unlit/Color");
-            Material lineMat = new Material(unlit);
-            Color lineColor = new Color(1f, 0.96f, 0.84f, 0.18f);
-            lineMat.color = lineColor;
-            if (lineMat.HasProperty("_BaseColor")) lineMat.SetColor("_BaseColor", lineColor);
-            if (lineMat.HasProperty("_Surface"))
-            {
-                lineMat.SetFloat("_Surface", 1f);
-                lineMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                lineMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                lineMat.SetInt("_ZWrite", 0);
-                lineMat.renderQueue = 3001;
-            }
+            Material lineMat = IsometricSpriteUtility.CreateTransparentColorMaterial(
+                "SquareGridLinesMat",
+                new Color(1f, 0.96f, 0.84f, 0.18f),
+                renderQueue: 3001
+            );
             mr.sharedMaterial = lineMat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
@@ -596,18 +587,11 @@ namespace TheWarOfLogistic.Presentation.World
             if (col != null) Destroy(col);
 
             Renderer rend = _hoverCursorObject.GetComponent<Renderer>();
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
-            if (unlit == null) unlit = Shader.Find("Unlit/Color");
-
-            _hoverMaterial = new Material(unlit);
-            if (_hoverMaterial.HasProperty("_Surface"))
-            {
-                _hoverMaterial.SetFloat("_Surface", 1f);
-                _hoverMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                _hoverMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                _hoverMaterial.SetInt("_ZWrite", 0);
-                _hoverMaterial.renderQueue = 3002;
-            }
+            _hoverMaterial = IsometricSpriteUtility.CreateTransparentColorMaterial(
+                "HoverCursorMat",
+                new Color(0.32f, 0.86f, 0.36f, 0.38f),
+                renderQueue: 3002
+            );
             rend.sharedMaterial = _hoverMaterial;
             rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _hoverCursorObject.SetActive(false);
@@ -643,27 +627,43 @@ namespace TheWarOfLogistic.Presentation.World
                         spritePath = roll < 0.42
                             ? "Sprites/Environment/tree_oak"
                             : (roll < 0.78 ? "Sprites/Environment/tree_oak_deep" : "Sprites/Environment/tree_oak_warm");
-                        width = 3.1f + (float)rng.NextDouble() * 1.45f;
+                        width = 3.2f + (float)rng.NextDouble() * 1.50f;
                     }
                     else if (cell.ResourceNode == ResourceNodeType.Stone || cell.ResourceNode == ResourceNodeType.IronOre)
                     {
-                        spritePath = "Sprites/Environment/rock_stone";
-                        width = 1.95f + (float)rng.NextDouble() * 0.90f;
+                        int rIdx = rng.Next(3);
+                        spritePath = rIdx == 0
+                            ? "Sprites/Environment/rock_stone_a"
+                            : (rIdx == 1 ? "Sprites/Environment/rock_stone_b" : "Sprites/Environment/rock_stone_c");
+                        width = 2.4f + (float)rng.NextDouble() * 1.25f;
                     }
 
                     if (string.IsNullOrEmpty(spritePath)) continue;
 
+                    GameObject holder = new GameObject($"{cell.ResourceNode}_{x}_{z}");
+                    holder.transform.SetParent(_propsRoot, false);
+                    holder.transform.position = new Vector3(px, elev - 0.05f, pz);
+
+                    // Soft painterly contact shadow grounding the tree or rock onto the grass.
+                    float shadowW = cell.ResourceNode == ResourceNodeType.Timber ? width * 0.86f : width * 0.96f;
+                    float shadowD = cell.ResourceNode == ResourceNodeType.Timber ? width * 0.58f : width * 0.64f;
+                    IsometricSpriteUtility.CreateGroundShadow(
+                        holder.transform,
+                        shadowW,
+                        shadowD,
+                        new Vector3(0.22f, 0.03f, -0.22f)
+                    );
+
                     GameObject card = IsometricSpriteUtility.CreateSpriteCard(
-                        name: $"{cell.ResourceNode}_{x}_{z}",
-                        parent: _propsRoot,
+                        name: "Sprite",
+                        parent: holder.transform,
                         resourcesPath: spritePath,
                         worldWidth: width,
                         useBuildingDiamondAnchor: false,
                         sharedMaterial: true,
-                        castShadows: true,
+                        castShadows: false,
                         out _
                     );
-                    card.transform.position = new Vector3(px, elev - 0.06f, pz);
 
                     if (rng.NextDouble() < 0.5)
                     {
@@ -672,7 +672,63 @@ namespace TheWarOfLogistic.Presentation.World
                         card.transform.localScale = s;
                     }
 
-                    _propInstances[cell.Coord] = card;
+                    _propInstances[cell.Coord] = holder;
+                }
+            }
+
+            // Scatter lush hand-painted wild forest bushes & ferns along meadows, forest fringes, and riverbanks!
+            ScatterDecorativeBushes(rng);
+        }
+
+        private void ScatterDecorativeBushes(System.Random rng)
+        {
+            float centerX = _grid.Width * 0.5f;
+            float centerZ = _grid.Height * 0.5f;
+
+            for (int z = 4; z < _grid.Height - 4; z++)
+            {
+                for (int x = 4; x < _grid.Width - 4; x++)
+                {
+                    GridCell cell = _grid.GetCell(x, z);
+                    if (cell.Terrain == TerrainType.Water || cell.Terrain == TerrainType.RockyGround) continue;
+                    if (cell.ResourceNode != ResourceNodeType.None || cell.BuildingId >= 0) continue;
+
+                    // Keep the very center around Headquarters clear for building placement.
+                    float dx = x - centerX;
+                    float dz = z - centerZ;
+                    if (dx * dx + dz * dz < 49f) continue;
+
+                    double chance = cell.Terrain == TerrainType.ForestFloor ? 0.14 : 0.032;
+                    if (rng.NextDouble() > chance) continue;
+
+                    _grid.GridToWorldCenter(cell.Coord, out float wx, out float wz);
+                    float px = wx + (float)(rng.NextDouble() - 0.5) * _grid.CellSize * 0.7f;
+                    float pz = wz + (float)(rng.NextDouble() - 0.5) * _grid.CellSize * 0.7f;
+                    float elev = SampleWorldElevation(px, pz);
+                    if (elev < WaterSurfaceElevation + 0.18f) continue;
+
+                    float bushW = 1.05f + (float)rng.NextDouble() * 0.75f;
+                    GameObject holder = new GameObject($"WildBush_{x}_{z}");
+                    holder.transform.SetParent(_propsRoot, false);
+                    holder.transform.position = new Vector3(px, elev - 0.04f, pz);
+
+                    IsometricSpriteUtility.CreateGroundShadow(holder.transform, bushW * 0.95f, bushW * 0.64f, new Vector3(0.10f, 0.03f, -0.10f));
+                    GameObject card = IsometricSpriteUtility.CreateSpriteCard(
+                        name: "BushSprite",
+                        parent: holder.transform,
+                        resourcesPath: "Sprites/Environment/bush_wild",
+                        worldWidth: bushW,
+                        useBuildingDiamondAnchor: false,
+                        sharedMaterial: true,
+                        castShadows: false,
+                        out _
+                    );
+                    if (rng.NextDouble() < 0.5)
+                    {
+                        Vector3 s = card.transform.localScale;
+                        s.x = -s.x;
+                        card.transform.localScale = s;
+                    }
                 }
             }
         }

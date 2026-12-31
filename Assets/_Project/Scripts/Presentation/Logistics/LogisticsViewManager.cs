@@ -223,6 +223,8 @@ namespace TheWarOfLogistic.Presentation.Logistics
             root.transform.SetParent(transform, false);
             root.transform.position = pos;
 
+            IsometricSpriteUtility.CreateGroundShadow(root.transform, 0.90f, 0.60f, new Vector3(0.08f, 0.03f, -0.08f));
+
             GameObject card = IsometricSpriteUtility.CreateSpriteCard(
                 name: "FlagSprite",
                 parent: root.transform,
@@ -230,7 +232,7 @@ namespace TheWarOfLogistic.Presentation.Logistics
                 worldWidth: 1.15f,
                 useBuildingDiamondAnchor: false,
                 sharedMaterial: true,
-                castShadows: true,
+                castShadows: false,
                 out _
             );
 
@@ -330,6 +332,8 @@ namespace TheWarOfLogistic.Presentation.Logistics
             GameObject root = new GameObject($"Carrier_{carrier.CarrierId}");
             root.transform.SetParent(transform, false);
 
+            IsometricSpriteUtility.CreateGroundShadow(root.transform, 0.72f, 0.48f, new Vector3(0.08f, 0.03f, -0.08f));
+
             // Delicate, well-proportioned painted miniature settler (matches our 2.5D isometric scale!).
             float settlerWidth = 0.88f;
             GameObject spriteCard = IsometricSpriteUtility.CreateSpriteCard(
@@ -339,7 +343,7 @@ namespace TheWarOfLogistic.Presentation.Logistics
                 worldWidth: settlerWidth,
                 useBuildingDiamondAnchor: false,
                 sharedMaterial: true,
-                castShadows: true,
+                castShadows: false,
                 out _
             );
 
@@ -662,8 +666,8 @@ namespace TheWarOfLogistic.Presentation.Logistics
                 if (_cobbleRoadRibbonMat.HasProperty("_BaseMap")) _cobbleRoadRibbonMat.SetTexture("_BaseMap", rockTex);
             }
 
-            _previewValidMat = MakeTransparentUnlitMat(urpUnlit, new Color(0.98f, 0.86f, 0.30f, 0.78f));
-            _previewInvalidMat = MakeTransparentUnlitMat(urpUnlit, new Color(0.92f, 0.24f, 0.20f, 0.70f));
+            _previewValidMat = IsometricSpriteUtility.CreateTransparentColorMaterial("RoadPreviewValidMat", new Color(0.98f, 0.86f, 0.30f, 0.78f), 3006);
+            _previewInvalidMat = IsometricSpriteUtility.CreateTransparentColorMaterial("RoadPreviewInvalidMat", new Color(0.92f, 0.24f, 0.20f, 0.70f), 3006);
         }
 
         private static Material MakeLitMat(Shader shader, Color color, float smoothness)
@@ -672,22 +676,6 @@ namespace TheWarOfLogistic.Presentation.Logistics
             mat.color = color;
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
-            return mat;
-        }
-
-        private static Material MakeTransparentUnlitMat(Shader shader, Color color)
-        {
-            Material mat = new Material(shader);
-            mat.color = color;
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-            if (mat.HasProperty("_Surface"))
-            {
-                mat.SetFloat("_Surface", 1f);
-                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                mat.SetInt("_ZWrite", 0);
-                mat.renderQueue = 3006;
-            }
             return mat;
         }
     }
