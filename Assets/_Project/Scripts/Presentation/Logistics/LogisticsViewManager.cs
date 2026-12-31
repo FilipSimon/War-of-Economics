@@ -46,7 +46,7 @@ namespace TheWarOfLogistic.Presentation.Logistics
             public float BaseWidth;
         }
 
-        private const float RoadHalfWidth = 0.40f;
+        private const float RoadHalfWidth = 0.62f; // Includes soft feathered grass-blending margins
 
         private WorldGrid _grid;
         private WorldGridView _gridView;
@@ -640,19 +640,25 @@ namespace TheWarOfLogistic.Presentation.Logistics
             Shader urpUnlit = Shader.Find("Universal Render Pipeline/Unlit");
             if (urpUnlit == null) urpUnlit = Shader.Find("Unlit/Color");
 
-            _dirtRoadRibbonMat = MakeLitMat(urpLit, new Color(0.95f, 0.87f, 0.70f), 0.05f);
+            Shader roadShader = Shader.Find("Custom/PainterlyRoadURP");
+            if (roadShader == null) roadShader = Resources.Load<Shader>("Shaders/PainterlyRoadURP");
+            Shader roadBase = roadShader != null ? roadShader : urpLit;
+
+            _dirtRoadRibbonMat = MakeLitMat(roadBase, new Color(0.98f, 0.90f, 0.72f), 0.05f);
             Texture2D dirtTex = Resources.Load<Texture2D>("Environment/tex_dirt_road");
             if (dirtTex != null)
             {
                 _dirtRoadRibbonMat.mainTexture = dirtTex;
+                if (_dirtRoadRibbonMat.HasProperty("_MainTex")) _dirtRoadRibbonMat.SetTexture("_MainTex", dirtTex);
                 if (_dirtRoadRibbonMat.HasProperty("_BaseMap")) _dirtRoadRibbonMat.SetTexture("_BaseMap", dirtTex);
             }
 
-            _cobbleRoadRibbonMat = MakeLitMat(urpLit, new Color(0.86f, 0.85f, 0.81f), 0.12f);
+            _cobbleRoadRibbonMat = MakeLitMat(roadBase, new Color(0.88f, 0.87f, 0.82f), 0.12f);
             Texture2D rockTex = Resources.Load<Texture2D>("Environment/tex_rock_ground");
             if (rockTex != null)
             {
                 _cobbleRoadRibbonMat.mainTexture = rockTex;
+                if (_cobbleRoadRibbonMat.HasProperty("_MainTex")) _cobbleRoadRibbonMat.SetTexture("_MainTex", rockTex);
                 if (_cobbleRoadRibbonMat.HasProperty("_BaseMap")) _cobbleRoadRibbonMat.SetTexture("_BaseMap", rockTex);
             }
 
