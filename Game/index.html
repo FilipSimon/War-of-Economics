@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The War of Logistic — Středověká ekonomická strategie</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top Resource & Simulation Bar -->
+    <header id="top-bar" class="hud-panel">
+      <div class="brand">
+        <span class="brand-crest">⚔</span>
+        <span class="brand-title">The War of Logistic</span>
+      </div>
+
+      <div class="resources-group">
+        <div class="res-pill" title="Klády (surové dřevo ze stromů)">
+          <span class="res-dot timber"></span>
+          <span class="res-label">Klády</span>
+          <span id="res-timber" class="res-val">0</span>
+        </div>
+        <div class="res-pill" title="Prkna (zpracované v pile)">
+          <span class="res-dot planks"></span>
+          <span class="res-label">Prkna</span>
+          <span id="res-planks" class="res-val">0</span>
+        </div>
+        <div class="res-pill" title="Kámen (vytěžený v lomu)">
+          <span class="res-dot stone"></span>
+          <span class="res-label">Kámen</span>
+          <span id="res-stone" class="res-val">0</span>
+        </div>
+        <div class="res-sep"></div>
+        <div class="res-pill subtle" title="Vlajky a aktivní nosiči na cestách">
+          <span class="res-label">Vlajky</span>
+          <span id="stat-flags" class="res-val">0</span>
+        </div>
+        <div class="res-pill subtle" title="Nosiči dopravující suroviny po cestách">
+          <span class="res-label">Nosiči</span>
+          <span id="stat-carriers" class="res-val">0</span>
+        </div>
+        <div class="res-pill subtle" title="Celkem fyzicky doručených kusů zboží">
+          <span class="res-label">Doručeno</span>
+          <span id="stat-delivered" class="res-val">0</span>
+        </div>
+      </div>
+
+      <div class="speed-group">
+        <button class="speed-btn" data-speed="0" title="Pauza (Mezerník)">⏸</button>
+        <button class="speed-btn active" data-speed="1" title="Normální rychlost">1×</button>
+        <button class="speed-btn" data-speed="2" title="Dvojnásobná rychlost">2×</button>
+        <button class="speed-btn" data-speed="4" title="Čtyřnásobná rychlost">4×</button>
+      </div>
+    </header>
+
+    <!-- Context Mode Banner -->
+    <div id="mode-banner" class="hidden"></div>
+
+    <!-- Contextual Selection Inspector -->
+    <aside id="inspector-panel" class="hud-panel hidden">
+      <div class="insp-header">
+        <h3 id="insp-title">Budova</h3>
+        <button id="insp-close" title="Zavřít">✕</button>
+      </div>
+      <div id="insp-body"></div>
+      <div id="insp-actions"></div>
+    </aside>
+
+    <!-- Interactive Minimap -->
+    <div id="minimap-wrap" class="hud-panel">
+      <canvas id="minimap-canvas" width="184" height="148"></canvas>
+    </div>
+
+    <!-- Bottom Build & Logistics Toolbar -->
+    <footer id="bottom-bar" class="hud-panel">
+      <button class="tool-btn active" data-tool="select" title="Výběr / klikni na vlajku pro stavbu cesty [Esc]">
+        <span class="tool-key">Esc</span>
+        <span class="tool-icon">⚑</span>
+        <span class="tool-name">Vlajky &amp; Cesty</span>
+        <span class="tool-cost">Klikni na vlajku</span>
+      </button>
+      <button class="tool-btn" data-tool="flag" title="Postavit samostatnou křižovatkovou vlajku [1]">
+        <span class="tool-key">1</span>
+        <span class="tool-icon">🚩</span>
+        <span class="tool-name">Nová vlajka</span>
+        <span class="tool-cost">Zdarma</span>
+      </button>
+      <div class="tool-sep"></div>
+      <button class="tool-btn" data-tool="woodcutter" title="Postavit Dřevorubce (kácí okolní stromy na klády) [2]">
+        <span class="tool-key">2</span>
+        <img class="tool-thumb" src="/sprites/buildings/woodcutter.png" alt="Dřevorubec" />
+        <span class="tool-name">Dřevorubec</span>
+        <span class="tool-cost">3 Prkna</span>
+      </button>
+      <button class="tool-btn" data-tool="sawmill" title="Postavit Pilu (řeže klády na 2 prkna) [3]">
+        <span class="tool-key">3</span>
+        <img class="tool-thumb" src="/sprites/buildings/sawmill.png" alt="Pila" />
+        <span class="tool-name">Pila</span>
+        <span class="tool-cost">4 Prkna · 2 Kámen</span>
+      </button>
+      <button class="tool-btn" data-tool="stonecutter" title="Postavit Kameníka (těží kámen z okolních skal) [4]">
+        <span class="tool-key">4</span>
+        <img class="tool-thumb" src="/sprites/buildings/stonecutter.png" alt="Kameník" />
+        <span class="tool-name">Kameník</span>
+        <span class="tool-cost">3 Prkna</span>
+      </button>
+      <div class="tool-sep"></div>
+      <button class="tool-btn" data-tool="upgrade_road" title="Vydláždit cestu (rychlejší nosiči, stojí 2 Kámen) [5]">
+        <span class="tool-key">5</span>
+        <span class="tool-icon">🪨</span>
+        <span class="tool-name">Dlážděná cesta</span>
+        <span class="tool-cost">2 Kámen</span>
+      </button>
+      <button class="tool-btn" id="btn-grid-toggle" title="Zobrazit / skrýt stavební mřížku [G]">
+        <span class="tool-key">G</span>
+        <span class="tool-icon">▦</span>
+        <span class="tool-name">Mřížka</span>
+        <span class="tool-cost">Vypnuto</span>
+      </button>
+    </footer>
+
+    <div id="controls-hint">
+      WASD / pravé tlačítko: posun kamery · Kolečko: zoom · Klikni na vlajku ⚑ pro tažení cesty
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

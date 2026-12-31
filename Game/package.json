@@ -1,0 +1,16 @@
+{
+  "name": "the-war-of-logistic",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5180 --strictPort",
+    "build": "tsc && vite build",
+    "preview": "vite preview --port 4173",
+    "sim": "node --experimental-strip-types src/tools/simRunner.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}

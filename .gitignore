@@ -76,3 +76,7 @@ Thumbs.db
 
 Tools/**/.local/
 Tools/**/.nuget/
+
+# Standalone TypeScript / Vite Game
+Game/node_modules/
+Game/dist/
