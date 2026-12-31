@@ -1,0 +1,18 @@
+{
+    "name": "TheWarOfLogistic.Economy",
+    "rootNamespace": "TheWarOfLogistic.Economy",
+    "references": [
+        "TheWarOfLogistic.Core",
+        "TheWarOfLogistic.World",
+        "TheWarOfLogistic.Logistics"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

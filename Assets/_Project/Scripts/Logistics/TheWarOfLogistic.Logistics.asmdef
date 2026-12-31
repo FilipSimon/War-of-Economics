@@ -1,0 +1,17 @@
+{
+    "name": "TheWarOfLogistic.Logistics",
+    "rootNamespace": "TheWarOfLogistic.Logistics",
+    "references": [
+        "TheWarOfLogistic.Core",
+        "TheWarOfLogistic.World"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
