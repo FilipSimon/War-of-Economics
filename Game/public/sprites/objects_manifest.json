@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "gameTitle": "The War of Logistic",
-  "newlyGeneratedObjectsCount": 36,
+  "newlyGeneratedObjectsCount": 45,
   "existingPreservedObjectsCount": 8,
   "folders": {
     "resources": "Game/public/sprites/resources/ (18 transportable goods: ores, metals, wood, stone, water bucket, grain, flour, bread, meat, fish, beer, pigs, tools crate, weapons)",
@@ -739,6 +739,234 @@
         "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Tools/weapon_shield.png",
         "widthPx": 241,
         "heightPx": 256,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "animal_stag",
+      "names": {
+        "cs": "Jelen (vysoká zvěř)",
+        "en": "Red Deer Stag"
+      },
+      "category": "wildlife_livestock",
+      "subfolder": "animals",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "hunter"
+      ],
+      "descriptionCs": "Vzrostlý lesní jelen s parožím — hlavní lovná zvěř v lesích pro loveckou chatu.",
+      "sprite": {
+        "filename": "animal_stag.png",
+        "webPublicPath": "/sprites/animals/animal_stag.png",
+        "webRepoPath": "Game/public/sprites/animals/animal_stag.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Animals/animal_stag",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Animals/animal_stag.png",
+        "widthPx": 244,
+        "heightPx": 320,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "animal_doe",
+      "names": {
+        "cs": "Srna / Laň",
+        "en": "Forest Doe"
+      },
+      "category": "wildlife_livestock",
+      "subfolder": "animals",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "hunter"
+      ],
+      "descriptionCs": "Plachá lesní laň pohybující se na okrajích hvozdů a luk.",
+      "sprite": {
+        "filename": "animal_doe.png",
+        "webPublicPath": "/sprites/animals/animal_doe.png",
+        "webRepoPath": "Game/public/sprites/animals/animal_doe.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Animals/animal_doe",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Animals/animal_doe.png",
+        "widthPx": 269,
+        "heightPx": 320,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "animal_boar",
+      "names": {
+        "cs": "Divočák (kanec)",
+        "en": "Wild Boar"
+      },
+      "category": "wildlife_livestock",
+      "subfolder": "animals",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "hunter"
+      ],
+      "descriptionCs": "Statný štětinatý divoký kanec s kly — vydatný zdroj zvěřiny v hlubokých lesích.",
+      "sprite": {
+        "filename": "animal_boar.png",
+        "webPublicPath": "/sprites/animals/animal_boar.png",
+        "webRepoPath": "Game/public/sprites/animals/animal_boar.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Animals/animal_boar",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Animals/animal_boar.png",
+        "widthPx": 320,
+        "heightPx": 240,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "animal_hare",
+      "names": {
+        "cs": "Polní zajíc",
+        "en": "Wild Hare"
+      },
+      "category": "wildlife_livestock",
+      "subfolder": "animals",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "hunter"
+      ],
+      "descriptionCs": "Drobná divoká zvěř oživující louky a okolí lesů.",
+      "sprite": {
+        "filename": "animal_hare.png",
+        "webPublicPath": "/sprites/animals/animal_hare.png",
+        "webRepoPath": "Game/public/sprites/animals/animal_hare.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Animals/animal_hare",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Animals/animal_hare.png",
+        "widthPx": 217,
+        "heightPx": 280,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "animal_pig",
+      "names": {
+        "cs": "Domácí vepř",
+        "en": "Farmyard Pig"
+      },
+      "category": "wildlife_livestock",
+      "subfolder": "animals",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "pig_farm",
+        "slaughterhouse"
+      ],
+      "descriptionCs": "Chovný vepř pro ohradu u vepřína.",
+      "sprite": {
+        "filename": "animal_pig.png",
+        "webPublicPath": "/sprites/animals/animal_pig.png",
+        "webRepoPath": "Game/public/sprites/animals/animal_pig.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Animals/animal_pig",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Animals/animal_pig.png",
+        "widthPx": 300,
+        "heightPx": 234,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "animal_donkey",
+      "names": {
+        "cs": "Nákladní osel (soumar)",
+        "en": "Pack Donkey"
+      },
+      "category": "wildlife_livestock",
+      "subfolder": "animals",
+      "linkedResourceId": "donkeys",
+      "profession": null,
+      "usedByBuildings": [
+        "donkey_farm"
+      ],
+      "descriptionCs": "Odolný soumar s postrojem a proutěnými bočními koši pro rychlou přepravu zboží po dlážděných cestách.",
+      "sprite": {
+        "filename": "animal_donkey.png",
+        "webPublicPath": "/sprites/animals/animal_donkey.png",
+        "webRepoPath": "Game/public/sprites/animals/animal_donkey.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Animals/animal_donkey",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Animals/animal_donkey.png",
+        "widthPx": 315,
+        "heightPx": 320,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "animal_fish_shoal",
+      "names": {
+        "cs": "Hejno ryb ve vodě",
+        "en": "River Fish Shoal"
+      },
+      "category": "wildlife_livestock",
+      "subfolder": "animals",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "fisherman"
+      ],
+      "descriptionCs": "Čeřící se vodní hladina s hejnem stříbrných ryb označující loviště na řece a jezeře.",
+      "sprite": {
+        "filename": "animal_fish_shoal.png",
+        "webPublicPath": "/sprites/animals/animal_fish_shoal.png",
+        "webRepoPath": "Game/public/sprites/animals/animal_fish_shoal.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Animals/animal_fish_shoal",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Animals/animal_fish_shoal.png",
+        "widthPx": 300,
+        "heightPx": 191,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "animal_sheep",
+      "names": {
+        "cs": "Ovce",
+        "en": "Pasture Sheep"
+      },
+      "category": "wildlife_livestock",
+      "subfolder": "animals",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "farm"
+      ],
+      "descriptionCs": "Chlupatá pastevní ovce pro oživení venkovských luk a statků.",
+      "sprite": {
+        "filename": "animal_sheep.png",
+        "webPublicPath": "/sprites/animals/animal_sheep.png",
+        "webRepoPath": "Game/public/sprites/animals/animal_sheep.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Animals/animal_sheep",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Animals/animal_sheep.png",
+        "widthPx": 300,
+        "heightPx": 282,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "unit_cart",
+      "names": {
+        "cs": "Dřevěný nákladní vozík",
+        "en": "Wooden Cargo Handcart"
+      },
+      "category": "wildlife_livestock",
+      "subfolder": "animals",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "storehouse",
+        "market",
+        "donkey_farm"
+      ],
+      "descriptionCs": "Dvoukolový dřevěný logistický vozík naložený pytli a bednami pro obchodní trasy.",
+      "sprite": {
+        "filename": "unit_cart.png",
+        "webPublicPath": "/sprites/animals/unit_cart.png",
+        "webRepoPath": "Game/public/sprites/animals/unit_cart.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Animals/unit_cart",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Animals/unit_cart.png",
+        "widthPx": 340,
+        "heightPx": 264,
         "format": "RGBA8_PNG_TRANSPARENT"
       }
     },

@@ -3,6 +3,7 @@ import {
   READY_BUILDING_SPRITE_IDS
 } from '../sim/buildingCatalog.ts';
 import {
+  READY_ANIMAL_SPRITE_IDS,
   READY_RESOURCE_SPRITE_IDS,
   READY_TOOL_SPRITE_IDS,
   READY_WORLD_OBJECT_SPRITE_IDS
@@ -12,6 +13,7 @@ export interface SpriteAtlas {
   buildings: Record<string, HTMLImageElement>;
   resources: Record<string, HTMLImageElement>;
   tools: Record<string, HTMLImageElement>;
+  animals: Record<string, HTMLImageElement>;
   worldObjects: Record<string, HTMLImageElement>;
   treeOak: HTMLImageElement[];
   treeSpruce: HTMLImageElement[];
@@ -44,10 +46,11 @@ async function loadGroup(
 }
 
 export async function loadSpriteAtlas(): Promise<SpriteAtlas> {
-  const [buildings, resources, tools, worldObjects] = await Promise.all([
+  const [buildings, resources, tools, animals, worldObjects] = await Promise.all([
     loadGroup('buildings', READY_BUILDING_SPRITE_IDS),
     loadGroup('resources', READY_RESOURCE_SPRITE_IDS),
     loadGroup('tools', READY_TOOL_SPRITE_IDS),
+    loadGroup('animals', READY_ANIMAL_SPRITE_IDS),
     loadGroup('world', READY_WORLD_OBJECT_SPRITE_IDS)
   ]);
 
@@ -81,6 +84,7 @@ export async function loadSpriteAtlas(): Promise<SpriteAtlas> {
     buildings,
     resources,
     tools,
+    animals,
     worldObjects,
     treeOak: [oak0, oak1, oak2],
     treeSpruce: [spruce0, spruce1],

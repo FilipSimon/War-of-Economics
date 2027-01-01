@@ -73,7 +73,7 @@ export const READY_WORLD_OBJECT_SPRITE_IDS = [
   'ship_cog'
 ] as const;
 
-export const ANIMAL_SPRITE_IDS = [
+export const READY_ANIMAL_SPRITE_IDS = [
   'animal_stag',
   'animal_doe',
   'animal_boar',
