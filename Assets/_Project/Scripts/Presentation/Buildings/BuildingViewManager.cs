@@ -160,14 +160,18 @@ namespace TheWarOfLogistic.Presentation.Buildings
 
         public static string GetBuildingSpritePath(string buildingId)
         {
-            switch (buildingId)
+            if (string.IsNullOrWhiteSpace(buildingId))
             {
-                case "headquarters": return "Sprites/Buildings/headquarters";
-                case "woodcutter":   return "Sprites/Buildings/woodcutter";
-                case "sawmill":      return "Sprites/Buildings/sawmill";
-                case "stonecutter":  return "Sprites/Buildings/stonecutter";
-                default:             return "Sprites/Buildings/woodcutter";
+                return "Sprites/Buildings/woodcutter";
             }
+
+            string candidate = $"Sprites/Buildings/{buildingId}";
+            if (IsometricSpriteUtility.LoadTexture(candidate) != null)
+            {
+                return candidate;
+            }
+
+            return "Sprites/Buildings/woodcutter";
         }
 
         private static float ComputeMaterialDeliveryRatio(BuildingInstance b)

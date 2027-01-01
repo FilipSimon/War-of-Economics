@@ -1,3 +1,8 @@
+import {
+  PENDING_SPRITE_FALLBACKS,
+  READY_BUILDING_SPRITE_IDS
+} from '../sim/buildingCatalog.ts';
+
 export interface SpriteAtlas {
   buildings: Record<string, HTMLImageElement>;
   treeOak: HTMLImageElement[];
@@ -17,14 +22,24 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 export async function loadSpriteAtlas(): Promise<SpriteAtlas> {
+  const buildingEntries = await Promise.all(
+    READY_BUILDING_SPRITE_IDS.map(async (id) => {
+      const img = await loadImage(`/sprites/buildings/${id}.png`);
+      return [id, img] as const;
+    })
+  );
+
+  const buildings: Record<string, HTMLImageElement> = {};
+  for (const [id, img] of buildingEntries) {
+    buildings[id] = img;
+  }
+  for (const [pendingId, fallbackId] of Object.entries(PENDING_SPRITE_FALLBACKS)) {
+    if (!buildings[pendingId] && buildings[fallbackId]) {
+      buildings[pendingId] = buildings[fallbackId];
+    }
+  }
+
   const [
-    headquarters,
-    woodcutter,
-    forester,
-    sawmill,
-    stonecutter,
-    fisherman,
-    guardhouse,
     oak0,
     oak1,
     oak2,
@@ -34,13 +49,6 @@ export async function loadSpriteAtlas(): Promise<SpriteAtlas> {
     rockQuarry,
     carrier
   ] = await Promise.all([
-    loadImage('/sprites/buildings/headquarters.png'),
-    loadImage('/sprites/buildings/woodcutter.png'),
-    loadImage('/sprites/buildings/forester.png'),
-    loadImage('/sprites/buildings/sawmill.png'),
-    loadImage('/sprites/buildings/stonecutter.png'),
-    loadImage('/sprites/buildings/fisherman.png'),
-    loadImage('/sprites/buildings/guardhouse.png'),
     loadImage('/sprites/environment/tree_oak.png'),
     loadImage('/sprites/environment/tree_oak_deep.png'),
     loadImage('/sprites/environment/tree_oak_warm.png'),
@@ -52,15 +60,7 @@ export async function loadSpriteAtlas(): Promise<SpriteAtlas> {
   ]);
 
   return {
-    buildings: {
-      headquarters,
-      woodcutter,
-      forester,
-      sawmill,
-      stonecutter,
-      fisherman,
-      guardhouse
-    },
+    buildings,
     treeOak: [oak0, oak1, oak2],
     treeSpruce: [spruce0, spruce1],
     bushWild,

@@ -1,4 +1,5 @@
 import { BLUEPRINTS, getEntranceFlagCoord } from '../sim/blueprints.ts';
+import { getBuildingScaleBoost } from '../sim/buildingCatalog.ts';
 import type { GameEngine } from '../sim/gameEngine.ts';
 import type {
   BuildingInstance,
@@ -681,7 +682,7 @@ export class WorldRenderer {
       const img = this.atlas.buildings[bp.id];
       if (!img) continue;
 
-      const scaleBoost = bp.id === 'guardhouse' ? 0.50 : bp.id === 'headquarters' ? 0.55 : 0.52;
+      const scaleBoost = getBuildingScaleBoost(bp.id);
       const drawW = (bp.footprintW + bp.footprintH) * (TILE_W * scaleBoost);
       const drawH = drawW * (img.height / img.width);
       const anchorY = centerIso.y + (bp.footprintW + bp.footprintH) * (TILE_H * 0.18);
@@ -1057,7 +1058,7 @@ export class WorldRenderer {
       const cy = origin.y + bp.footprintH * 0.5;
       const elev = world.sampleElevation(cx, cy);
       const centerIso = gridToIso(cx, cy, elev);
-      const scaleBoost = bp.id === 'guardhouse' ? 0.50 : 0.52;
+      const scaleBoost = getBuildingScaleBoost(bp.id);
       const drawW = (bp.footprintW + bp.footprintH) * (TILE_W * scaleBoost);
       const drawH = drawW * (img.height / img.width);
       const anchorY = centerIso.y + (bp.footprintW + bp.footprintH) * (TILE_H * 0.18);
@@ -1083,7 +1084,7 @@ export class WorldRenderer {
       const elev = world.sampleElevation(cx, cy);
       const centerIso = gridToIso(cx, cy, elev);
 
-      const scaleBoost = bp.id === 'guardhouse' ? 0.50 : bp.id === 'headquarters' ? 0.55 : 0.52;
+      const scaleBoost = getBuildingScaleBoost(bp.id);
       const spriteW = (bp.footprintW + bp.footprintH) * (TILE_W * scaleBoost);
       const img = this.atlas.buildings[bp.id];
       const spriteH = img ? spriteW * (img.height / img.width) : 80;

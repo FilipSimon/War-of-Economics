@@ -1,0 +1,3022 @@
+{
+  "schemaVersion": "1.0.0",
+  "gameTitle": "The War of Logistic",
+  "genre": "Settlers-II Style 2.5D Isometric Logistics & Territory RTS",
+  "totalBuildingsDefined": 31,
+  "readySpritesCount": 21,
+  "existingBuildingsPreserved": 7,
+  "newlyGeneratedSprites": 14,
+  "pendingQuotaSprites": 10,
+  "renderingConventions": {
+    "projection": "2:1 Orthographic Isometric Diamond (TILE_W = 58, TILE_H = 29, ELEV_PX = 16)",
+    "gridToIsoFormula": "isoX = (gx - gy) * (TILE_W * 0.5); isoY = (gx + gy) * (TILE_H * 0.5) - elevation * ELEV_PX",
+    "webCanvasDrawFormula": {
+      "centerGrid": "cx = origin.x + footprintW * 0.5; cy = origin.y + footprintH * 0.5",
+      "drawW": "(footprintW + footprintH) * (TILE_W * recommendedScaleBoost)",
+      "drawH": "drawW * (heightPx / widthPx)",
+      "anchorX": "centerIso.x (horizontal center of sprite)",
+      "anchorY": "centerIso.y + (footprintW + footprintH) * (TILE_H * 0.18) (bottom of sprite)",
+      "depthYSort": "cx + cy + 0.35"
+    },
+    "unitySpriteCardFormula": {
+      "projectedWorldWidth": "(footprintW + footprintH) * cellSize * 0.74f",
+      "resourcesLoad": "Resources.Load<Texture2D>(sprite.effectiveUnityResourcesLoadPath)"
+    },
+    "lightingDirection": "Top-left warm sunlit daylight; dynamic directional ground shadow rendered underneath by engine",
+    "entranceFlagFormula": "flagX = origin.x + floor(footprintW / 2); flagY = origin.y + footprintH"
+  },
+  "resources": [
+    {
+      "id": "timber",
+      "cs": "Klády",
+      "en": "Timber Logs",
+      "category": "construction",
+      "existing": true
+    },
+    {
+      "id": "planks",
+      "cs": "Prkna",
+      "en": "Wooden Planks",
+      "category": "construction",
+      "existing": true
+    },
+    {
+      "id": "stone",
+      "cs": "Kámen",
+      "en": "Cut Stone",
+      "category": "construction",
+      "existing": true
+    },
+    {
+      "id": "fish",
+      "cs": "Ryby",
+      "en": "Fish",
+      "category": "food",
+      "existing": true
+    },
+    {
+      "id": "water",
+      "cs": "Voda",
+      "en": "Water",
+      "category": "agriculture",
+      "existing": false
+    },
+    {
+      "id": "grain",
+      "cs": "Obilí",
+      "en": "Grain / Wheat",
+      "category": "agriculture",
+      "existing": false
+    },
+    {
+      "id": "flour",
+      "cs": "Mouka",
+      "en": "Flour",
+      "category": "agriculture",
+      "existing": false
+    },
+    {
+      "id": "bread",
+      "cs": "Chléb",
+      "en": "Bread",
+      "category": "food",
+      "existing": false
+    },
+    {
+      "id": "pigs",
+      "cs": "Vepři",
+      "en": "Pigs",
+      "category": "agriculture",
+      "existing": false
+    },
+    {
+      "id": "meat",
+      "cs": "Maso",
+      "en": "Cured Meat",
+      "category": "food",
+      "existing": false
+    },
+    {
+      "id": "beer",
+      "cs": "Pivo",
+      "en": "Beer",
+      "category": "military_supply",
+      "existing": false
+    },
+    {
+      "id": "coal",
+      "cs": "Uhlí",
+      "en": "Coal",
+      "category": "mining_industry",
+      "existing": false
+    },
+    {
+      "id": "iron_ore",
+      "cs": "Železná ruda",
+      "en": "Iron Ore",
+      "category": "mining_industry",
+      "existing": false
+    },
+    {
+      "id": "gold_ore",
+      "cs": "Zlatá ruda",
+      "en": "Gold Ore",
+      "category": "mining_industry",
+      "existing": false
+    },
+    {
+      "id": "iron_bars",
+      "cs": "Železné ingoty",
+      "en": "Iron Bars",
+      "category": "mining_industry",
+      "existing": false
+    },
+    {
+      "id": "tools",
+      "cs": "Nástroje",
+      "en": "Tools",
+      "category": "mining_industry",
+      "existing": false
+    },
+    {
+      "id": "weapons",
+      "cs": "Zbraně a štíty",
+      "en": "Weapons & Shields",
+      "category": "military_supply",
+      "existing": false
+    },
+    {
+      "id": "gold_coins",
+      "cs": "Zlaté mince",
+      "en": "Gold Coins",
+      "category": "military_supply",
+      "existing": false
+    },
+    {
+      "id": "donkeys",
+      "cs": "Osli",
+      "en": "Pack Donkeys",
+      "category": "logistics",
+      "existing": false
+    },
+    {
+      "id": "soldier",
+      "cs": "Voják",
+      "en": "Recruited Soldier",
+      "category": "military_unit",
+      "existing": false
+    }
+  ],
+  "buildings": [
+    {
+      "id": "headquarters",
+      "status": "existing",
+      "spriteAvailable": true,
+      "implementedInWebSim": true,
+      "implementedInUnitySim": true,
+      "names": {
+        "cs": "Hrad",
+        "en": "Headquarters (Castle)"
+      },
+      "category": "core",
+      "role": "headquarters",
+      "sprite": {
+        "filename": "headquarters.png",
+        "webPublicPath": "/sprites/buildings/headquarters.png",
+        "effectiveWebPublicPath": "/sprites/buildings/headquarters.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/headquarters.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/headquarters",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/headquarters",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/headquarters.png",
+        "widthPx": 768,
+        "heightPx": 731,
+        "aspectRatioHOverW": 0.9518,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.55,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.78,
+          "y": 0.22
+        }
+      },
+      "placement": {
+        "footprintW": 3,
+        "footprintH": 3,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 3
+        },
+        "maxSlopeDelta": 1.3,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": false
+      },
+      "economy": {
+        "constructionCosts": [],
+        "constructionSeconds": 0.0,
+        "workIntervalSeconds": 0.0,
+        "inputs": [],
+        "outputs": [],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": 18,
+        "garrisonMax": 12,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "carrier"
+      },
+      "aiHints": {
+        "buildPriorityStage": 0,
+        "placementStrategy": "starting_valley_center",
+        "maxRecommendedPerBase": 1,
+        "summary": "Central royal castle warehouse, starting stockpile, carrier reserve, and primary territory anchor."
+      },
+      "visualDescription": "Fortified medieval stone castle keep with twin half-timbered upper wings, crenellated courtyard wall, arched timber gate, crates and barrels."
+    },
+    {
+      "id": "woodcutter",
+      "status": "existing",
+      "spriteAvailable": true,
+      "implementedInWebSim": true,
+      "implementedInUnitySim": true,
+      "names": {
+        "cs": "Dřevorubec",
+        "en": "Woodcutter's Hut"
+      },
+      "category": "wood_stone",
+      "role": "gatherer",
+      "sprite": {
+        "filename": "woodcutter.png",
+        "webPublicPath": "/sprites/buildings/woodcutter.png",
+        "effectiveWebPublicPath": "/sprites/buildings/woodcutter.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/woodcutter.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/woodcutter",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/woodcutter",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/woodcutter.png",
+        "widthPx": 768,
+        "heightPx": 596,
+        "aspectRatioHOverW": 0.776,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.37,
+          "y": 0.11
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 0.95,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          }
+        ],
+        "constructionSeconds": 4.5,
+        "workIntervalSeconds": 3.5,
+        "inputs": [],
+        "outputs": [
+          {
+            "resourceId": "timber",
+            "amount": 1
+          }
+        ],
+        "gatherKind": "timber",
+        "gatherRadius": 10,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "woodcutter"
+      },
+      "aiHints": {
+        "buildPriorityStage": 1,
+        "placementStrategy": "near_forest_edge",
+        "pairWith": [
+          "forester",
+          "sawmill"
+        ],
+        "summary": "Fells mature oak and spruce trees within gatherRadius to produce raw timber logs."
+      },
+      "visualDescription": "Half-timbered cottage with brown wood-shingle roof, side lean-to stacked with round logs, chopping block with embedded axe, and sawhorse."
+    },
+    {
+      "id": "forester",
+      "status": "existing",
+      "spriteAvailable": true,
+      "implementedInWebSim": true,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Lesník",
+        "en": "Forester's Hut"
+      },
+      "category": "wood_stone",
+      "role": "planter",
+      "sprite": {
+        "filename": "forester.png",
+        "webPublicPath": "/sprites/buildings/forester.png",
+        "effectiveWebPublicPath": "/sprites/buildings/forester.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/forester.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/forester",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/forester",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/forester.png",
+        "widthPx": 640,
+        "heightPx": 554,
+        "aspectRatioHOverW": 0.8656,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.41,
+          "y": 0.06
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 0.95,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          }
+        ],
+        "constructionSeconds": 4.0,
+        "workIntervalSeconds": 3.8,
+        "inputs": [],
+        "outputs": [],
+        "gatherKind": null,
+        "gatherRadius": 7,
+        "plantsNode": [
+          "timber_oak",
+          "timber_spruce"
+        ],
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "forester"
+      },
+      "aiHints": {
+        "buildPriorityStage": 1,
+        "placementStrategy": "between_two_woodcutters",
+        "pairWith": [
+          "woodcutter"
+        ],
+        "summary": "Plants new oak and spruce saplings in nearby open meadow/forest_floor tiles for sustainable infinite timber."
+      },
+      "visualDescription": "Stone-and-half-timbered forester cottage with mossy shingle roof, wooden nursery shelf of potted pine saplings, baskets of pinecones, shovel and watering can."
+    },
+    {
+      "id": "sawmill",
+      "status": "existing",
+      "spriteAvailable": true,
+      "implementedInWebSim": true,
+      "implementedInUnitySim": true,
+      "names": {
+        "cs": "Pila",
+        "en": "Sawmill"
+      },
+      "category": "wood_stone",
+      "role": "processor",
+      "sprite": {
+        "filename": "sawmill.png",
+        "webPublicPath": "/sprites/buildings/sawmill.png",
+        "effectiveWebPublicPath": "/sprites/buildings/sawmill.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/sawmill.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/sawmill",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/sawmill",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/sawmill.png",
+        "widthPx": 768,
+        "heightPx": 685,
+        "aspectRatioHOverW": 0.8919,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.34,
+          "y": 0.08
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 0.95,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 3
+          },
+          {
+            "resourceId": "stone",
+            "amount": 2
+          }
+        ],
+        "constructionSeconds": 5.5,
+        "workIntervalSeconds": 4.2,
+        "inputs": [
+          {
+            "resourceId": "timber",
+            "amount": 1
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "carpenter"
+      },
+      "aiHints": {
+        "buildPriorityStage": 1,
+        "placementStrategy": "between_woodcutter_and_hq",
+        "pairWith": [
+          "woodcutter"
+        ],
+        "summary": "Saws raw timber logs into construction planks required by almost every building and toolmaker."
+      },
+      "visualDescription": "Half-timbered mill workshop with terracotta roof, large wooden side wheel, covered saw-carriage cutting a tree trunk, and stacks of cut planks."
+    },
+    {
+      "id": "stonecutter",
+      "status": "existing",
+      "spriteAvailable": true,
+      "implementedInWebSim": true,
+      "implementedInUnitySim": true,
+      "names": {
+        "cs": "Kameník",
+        "en": "Stonecutter's Hut"
+      },
+      "category": "wood_stone",
+      "role": "gatherer",
+      "sprite": {
+        "filename": "stonecutter.png",
+        "webPublicPath": "/sprites/buildings/stonecutter.png",
+        "effectiveWebPublicPath": "/sprites/buildings/stonecutter.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/stonecutter.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/stonecutter",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/stonecutter",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/stonecutter.png",
+        "widthPx": 768,
+        "heightPx": 675,
+        "aspectRatioHOverW": 0.8789,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.65,
+          "y": 0.07
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 1.05,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          }
+        ],
+        "constructionSeconds": 4.5,
+        "workIntervalSeconds": 3.8,
+        "inputs": [],
+        "outputs": [
+          {
+            "resourceId": "stone",
+            "amount": 1
+          }
+        ],
+        "gatherKind": "stone",
+        "gatherRadius": 11,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "stonecutter"
+      },
+      "aiHints": {
+        "buildPriorityStage": 1,
+        "placementStrategy": "near_rock_outcrops",
+        "summary": "Quarries surface granite/limestone rock outcrops into cut stone blocks for buildings, cobbled roads, and catapults."
+      },
+      "visualDescription": "Two-story stone-and-half-timbered mason house with slate roof, A-frame block pulley hoist, canvas work awning, carved column and stacked stone blocks."
+    },
+    {
+      "id": "fisherman",
+      "status": "existing",
+      "spriteAvailable": true,
+      "implementedInWebSim": true,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Rybář",
+        "en": "Fisherman's Hut"
+      },
+      "category": "agriculture_food",
+      "role": "gatherer",
+      "sprite": {
+        "filename": "fisherman.png",
+        "webPublicPath": "/sprites/buildings/fisherman.png",
+        "effectiveWebPublicPath": "/sprites/buildings/fisherman.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/fisherman.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/fisherman",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/fisherman",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/fisherman.png",
+        "widthPx": 640,
+        "heightPx": 517,
+        "aspectRatioHOverW": 0.8078,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.58,
+          "y": 0.14
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 1.0,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          }
+        ],
+        "constructionSeconds": 4.0,
+        "workIntervalSeconds": 4.2,
+        "inputs": [],
+        "outputs": [
+          {
+            "resourceId": "fish",
+            "amount": 1
+          }
+        ],
+        "gatherKind": "water_fish",
+        "gatherRadius": 14,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "fisherman"
+      },
+      "aiHints": {
+        "buildPriorityStage": 2,
+        "placementStrategy": "near_shoreline_water",
+        "summary": "Catches fresh fish from nearby rivers or lakes; fast early-game food source for mountain miners."
+      },
+      "visualDescription": "Cozy thatched-roof fisherman cottage draped with drying fishing nets on wooden poles, wicker fish traps, wooden paddles, barrels and fresh fish on table."
+    },
+    {
+      "id": "guardhouse",
+      "status": "existing",
+      "spriteAvailable": true,
+      "implementedInWebSim": true,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Strážnice",
+        "en": "Guardhouse"
+      },
+      "category": "military",
+      "role": "military",
+      "sprite": {
+        "filename": "guardhouse.png",
+        "webPublicPath": "/sprites/buildings/guardhouse.png",
+        "effectiveWebPublicPath": "/sprites/buildings/guardhouse.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/guardhouse.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/guardhouse",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/guardhouse",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/guardhouse.png",
+        "widthPx": 524,
+        "heightPx": 640,
+        "aspectRatioHOverW": 1.2214,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.5,
+        "hasChimney": false,
+        "chimneyOffsetNormalized": null
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 1.1,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          },
+          {
+            "resourceId": "stone",
+            "amount": 3
+          }
+        ],
+        "constructionSeconds": 5.5,
+        "workIntervalSeconds": 0.0,
+        "inputs": [],
+        "outputs": [],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": 13,
+        "garrisonMax": 3,
+        "militaryTier": 1,
+        "attackRadius": null,
+        "workerProfession": "soldier"
+      },
+      "aiHints": {
+        "buildPriorityStage": 2,
+        "placementStrategy": "border_expansion_towards_resources",
+        "summary": "Tier-1 border military outpost; cheap and quick way to expand kingdom borders toward distant forests, stone, and mountains."
+      },
+      "visualDescription": "Square stone watchtower attached to a small half-timbered guardhouse with timber gallery under a pyramidal terracotta roof, weapon rack and red-gold pennant."
+    },
+    {
+      "id": "well",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Studna",
+        "en": "Water Well"
+      },
+      "category": "agriculture_food",
+      "role": "gatherer",
+      "sprite": {
+        "filename": "well.png",
+        "webPublicPath": "/sprites/buildings/well.png",
+        "effectiveWebPublicPath": "/sprites/buildings/well.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/well.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/well",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/well",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/well.png",
+        "widthPx": 640,
+        "heightPx": 608,
+        "aspectRatioHOverW": 0.95,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.46,
+        "hasChimney": false,
+        "chimneyOffsetNormalized": null
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 0.9,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          },
+          {
+            "resourceId": "stone",
+            "amount": 2
+          }
+        ],
+        "constructionSeconds": 3.5,
+        "workIntervalSeconds": 3.2,
+        "inputs": [],
+        "outputs": [
+          {
+            "resourceId": "water",
+            "amount": 1
+          }
+        ],
+        "gatherKind": "groundwater",
+        "gatherRadius": 4,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "well_worker"
+      },
+      "aiHints": {
+        "buildPriorityStage": 2,
+        "placementStrategy": "near_bakery_brewery_pigfarm_donkeyfarm",
+        "pairWith": [
+          "bakery",
+          "brewery",
+          "pig_farm",
+          "donkey_farm"
+        ],
+        "summary": "Draws fresh groundwater buckets required by Bakery, Brewery, Pig Farm, and Donkey Farm."
+      },
+      "visualDescription": "Circular medieval stone wellhouse with four-post oak shingle roof, wooden winch crank and hanging bucket, stone trough and oak water barrels."
+    },
+    {
+      "id": "farm",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Farma",
+        "en": "Grain Farm"
+      },
+      "category": "agriculture_food",
+      "role": "gatherer",
+      "sprite": {
+        "filename": "farm.png",
+        "webPublicPath": "/sprites/buildings/farm.png",
+        "effectiveWebPublicPath": "/sprites/buildings/farm.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/farm.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/farm",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/farm",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/farm.png",
+        "widthPx": 768,
+        "heightPx": 643,
+        "aspectRatioHOverW": 0.8372,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.54,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.44,
+          "y": 0.16
+        }
+      },
+      "placement": {
+        "footprintW": 3,
+        "footprintH": 3,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 3
+        },
+        "maxSlopeDelta": 0.85,
+        "allowedTerrain": [
+          "meadow"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 4
+          },
+          {
+            "resourceId": "stone",
+            "amount": 3
+          }
+        ],
+        "constructionSeconds": 6.5,
+        "workIntervalSeconds": 5.0,
+        "inputs": [],
+        "outputs": [
+          {
+            "resourceId": "grain",
+            "amount": 1
+          }
+        ],
+        "gatherKind": "grain_field",
+        "gatherRadius": 7,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "farmer"
+      },
+      "aiHints": {
+        "buildPriorityStage": 2,
+        "placementStrategy": "open_flat_meadow_with_field_space",
+        "pairWith": [
+          "windmill",
+          "brewery",
+          "pig_farm",
+          "donkey_farm"
+        ],
+        "summary": "Sows and harvests golden wheat sheaves on surrounding open meadow tiles; backbone of bread, beer, meat, and donkey chains."
+      },
+      "visualDescription": "Spacious L-shaped half-timbered medieval farmhouse and high-roofed barn with hayloft, golden wheat sheaves, grain handcart, scythes and woven baskets."
+    },
+    {
+      "id": "windmill",
+      "status": "pending_sprite_quota",
+      "spriteAvailable": false,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Větrný mlýn",
+        "en": "Windmill"
+      },
+      "category": "agriculture_food",
+      "role": "processor",
+      "sprite": {
+        "filename": "windmill.png",
+        "webPublicPath": "/sprites/buildings/windmill.png",
+        "effectiveWebPublicPath": "/sprites/buildings/sawmill.png",
+        "fallbackSpriteId": "sawmill",
+        "webRepoPath": "Game/public/sprites/buildings/windmill.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/windmill",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/sawmill",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/windmill.png",
+        "widthPx": 768,
+        "heightPx": 685,
+        "aspectRatioHOverW": 0.8919,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.54,
+        "hasChimney": false,
+        "chimneyOffsetNormalized": null
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 0.95,
+        "allowedTerrain": [
+          "meadow",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 3
+          },
+          {
+            "resourceId": "stone",
+            "amount": 3
+          }
+        ],
+        "constructionSeconds": 5.5,
+        "workIntervalSeconds": 4.0,
+        "inputs": [
+          {
+            "resourceId": "grain",
+            "amount": 1
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "flour",
+            "amount": 1
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "miller"
+      },
+      "aiHints": {
+        "buildPriorityStage": 2,
+        "placementStrategy": "between_farm_and_bakery",
+        "pairWith": [
+          "farm",
+          "bakery"
+        ],
+        "summary": "Grinds harvested grain into sacks of flour for the Bakery."
+      },
+      "visualDescription": "Octagonal stone-and-half-timbered medieval windmill with conical shingle cap, four wooden lattice canvas sails, leaning millstone and white flour sacks."
+    },
+    {
+      "id": "bakery",
+      "status": "pending_sprite_quota",
+      "spriteAvailable": false,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Pekárna",
+        "en": "Bakery"
+      },
+      "category": "agriculture_food",
+      "role": "processor",
+      "sprite": {
+        "filename": "bakery.png",
+        "webPublicPath": "/sprites/buildings/bakery.png",
+        "effectiveWebPublicPath": "/sprites/buildings/slaughterhouse.png",
+        "fallbackSpriteId": "slaughterhouse",
+        "webRepoPath": "Game/public/sprites/buildings/bakery.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/bakery",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/slaughterhouse",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/bakery.png",
+        "widthPx": 640,
+        "heightPx": 630,
+        "aspectRatioHOverW": 0.9844,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.55,
+          "y": 0.12
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 0.95,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          },
+          {
+            "resourceId": "stone",
+            "amount": 3
+          }
+        ],
+        "constructionSeconds": 5.0,
+        "workIntervalSeconds": 4.2,
+        "inputs": [
+          {
+            "resourceId": "flour",
+            "amount": 1
+          },
+          {
+            "resourceId": "water",
+            "amount": 1
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "bread",
+            "amount": 2
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "baker"
+      },
+      "aiHints": {
+        "buildPriorityStage": 2,
+        "placementStrategy": "near_windmill_and_well",
+        "pairWith": [
+          "windmill",
+          "well"
+        ],
+        "summary": "Bakes high-yield bread loaves from flour and water; most efficient staple food for sustaining coal, iron, and gold mines."
+      },
+      "visualDescription": "Half-timbered medieval bakery with brick oven chimney, glowing brick bread oven under front awning, wooden peel, flour sacks and baskets of crusty bread loaves."
+    },
+    {
+      "id": "hunter",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Lovecká chata",
+        "en": "Hunter's Lodge"
+      },
+      "category": "agriculture_food",
+      "role": "gatherer",
+      "sprite": {
+        "filename": "hunter.png",
+        "webPublicPath": "/sprites/buildings/hunter.png",
+        "effectiveWebPublicPath": "/sprites/buildings/hunter.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/hunter.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/hunter",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/hunter",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/hunter.png",
+        "widthPx": 640,
+        "heightPx": 564,
+        "aspectRatioHOverW": 0.8812,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.48,
+          "y": 0.14
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 1.05,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          }
+        ],
+        "constructionSeconds": 4.0,
+        "workIntervalSeconds": 4.8,
+        "inputs": [],
+        "outputs": [
+          {
+            "resourceId": "meat",
+            "amount": 1
+          }
+        ],
+        "gatherKind": "wild_game",
+        "gatherRadius": 13,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "hunter"
+      },
+      "aiHints": {
+        "buildPriorityStage": 2,
+        "placementStrategy": "near_forest_edge",
+        "summary": "Stalks wild forest game to supply early meat rations for miners without requiring grain farms."
+      },
+      "visualDescription": "Woodland timber-and-stone hunting lodge with antlers over the door, stretched fur pelts on a wooden drying frame, bow, quiver and firewood."
+    },
+    {
+      "id": "pig_farm",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Vepřín",
+        "en": "Pig Farm"
+      },
+      "category": "agriculture_food",
+      "role": "processor",
+      "sprite": {
+        "filename": "pig_farm.png",
+        "webPublicPath": "/sprites/buildings/pig_farm.png",
+        "effectiveWebPublicPath": "/sprites/buildings/pig_farm.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/pig_farm.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/pig_farm",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/pig_farm",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/pig_farm.png",
+        "widthPx": 768,
+        "heightPx": 621,
+        "aspectRatioHOverW": 0.8086,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.54,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.42,
+          "y": 0.16
+        }
+      },
+      "placement": {
+        "footprintW": 3,
+        "footprintH": 3,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 3
+        },
+        "maxSlopeDelta": 0.9,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 3
+          },
+          {
+            "resourceId": "stone",
+            "amount": 3
+          }
+        ],
+        "constructionSeconds": 6.0,
+        "workIntervalSeconds": 5.2,
+        "inputs": [
+          {
+            "resourceId": "grain",
+            "amount": 1
+          },
+          {
+            "resourceId": "water",
+            "amount": 1
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "pigs",
+            "amount": 1
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "pig_breeder"
+      },
+      "aiHints": {
+        "buildPriorityStage": 3,
+        "placementStrategy": "near_farm_and_well",
+        "pairWith": [
+          "farm",
+          "well",
+          "slaughterhouse"
+        ],
+        "summary": "Raises livestock pigs using grain and water to supply the Slaughterhouse."
+      },
+      "visualDescription": "Rustic thatched stone-and-timber sty farmhouse with wattle-fenced muddy straw paddock, wooden feeding troughs, straw bales and water barrels."
+    },
+    {
+      "id": "slaughterhouse",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Řeznictví",
+        "en": "Slaughterhouse / Butcher"
+      },
+      "category": "agriculture_food",
+      "role": "processor",
+      "sprite": {
+        "filename": "slaughterhouse.png",
+        "webPublicPath": "/sprites/buildings/slaughterhouse.png",
+        "effectiveWebPublicPath": "/sprites/buildings/slaughterhouse.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/slaughterhouse.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/slaughterhouse",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/slaughterhouse",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/slaughterhouse.png",
+        "widthPx": 640,
+        "heightPx": 630,
+        "aspectRatioHOverW": 0.9844,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.54,
+          "y": 0.1
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 0.95,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          },
+          {
+            "resourceId": "stone",
+            "amount": 3
+          }
+        ],
+        "constructionSeconds": 5.0,
+        "workIntervalSeconds": 4.0,
+        "inputs": [
+          {
+            "resourceId": "pigs",
+            "amount": 1
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "meat",
+            "amount": 2
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "butcher"
+      },
+      "aiHints": {
+        "buildPriorityStage": 3,
+        "placementStrategy": "adjacent_to_pig_farm",
+        "pairWith": [
+          "pig_farm"
+        ],
+        "summary": "Processes livestock pigs into rich cured meat rations preferred by heavy iron and gold mines."
+      },
+      "visualDescription": "Medieval stone-and-timber butcher shop with brick smokehouse tower, side awning displaying cured hams and sausages, oak chopping block with cleaver and salt barrels."
+    },
+    {
+      "id": "brewery",
+      "status": "pending_sprite_quota",
+      "spriteAvailable": false,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Pivovar",
+        "en": "Brewery"
+      },
+      "category": "agriculture_food",
+      "role": "processor",
+      "sprite": {
+        "filename": "brewery.png",
+        "webPublicPath": "/sprites/buildings/brewery.png",
+        "effectiveWebPublicPath": "/sprites/buildings/storehouse.png",
+        "fallbackSpriteId": "storehouse",
+        "webRepoPath": "Game/public/sprites/buildings/brewery.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/brewery",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/storehouse",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/brewery.png",
+        "widthPx": 768,
+        "heightPx": 725,
+        "aspectRatioHOverW": 0.944,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.46,
+          "y": 0.11
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 0.95,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 3
+          },
+          {
+            "resourceId": "stone",
+            "amount": 2
+          }
+        ],
+        "constructionSeconds": 5.5,
+        "workIntervalSeconds": 4.6,
+        "inputs": [
+          {
+            "resourceId": "grain",
+            "amount": 1
+          },
+          {
+            "resourceId": "water",
+            "amount": 1
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "beer",
+            "amount": 1
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "brewer"
+      },
+      "aiHints": {
+        "buildPriorityStage": 3,
+        "placementStrategy": "near_farm_well_and_barracks",
+        "pairWith": [
+          "farm",
+          "well",
+          "barracks"
+        ],
+        "summary": "Brews casks of beer from grain and water; mandatory morale drink required alongside weapons to recruit soldiers."
+      },
+      "visualDescription": "Half-timbered medieval brewhouse with steep terracotta roof, open shed housing a gleaming copper brewing kettle, stacked oak beer casks and green hops vines."
+    },
+    {
+      "id": "coal_mine",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Uhelný důl",
+        "en": "Coal Mine"
+      },
+      "category": "mining",
+      "role": "mine",
+      "sprite": {
+        "filename": "coal_mine.png",
+        "webPublicPath": "/sprites/buildings/coal_mine.png",
+        "effectiveWebPublicPath": "/sprites/buildings/coal_mine.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/coal_mine.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/coal_mine",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/coal_mine",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/coal_mine.png",
+        "widthPx": 640,
+        "heightPx": 550,
+        "aspectRatioHOverW": 0.8594,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": false,
+        "chimneyOffsetNormalized": null
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 1.65,
+        "allowedTerrain": [
+          "mountain",
+          "rocky_ground"
+        ],
+        "requiresDeposit": "coal_vein",
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 4
+          }
+        ],
+        "constructionSeconds": 6.0,
+        "workIntervalSeconds": 4.5,
+        "inputs": [
+          {
+            "resourceId": "any_food",
+            "amount": 1,
+            "acceptedResources": [
+              "fish",
+              "bread",
+              "meat"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "coal",
+            "amount": 2
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "miner"
+      },
+      "aiHints": {
+        "buildPriorityStage": 3,
+        "placementStrategy": "mountain_coal_deposit",
+        "pairWith": [
+          "iron_smelter",
+          "armory",
+          "mint"
+        ],
+        "summary": "Extracts coal from mountain seams when supplied with food (fish, bread, or meat); fuels Iron Smelter, Armory, and Mint."
+      },
+      "visualDescription": "Timber-shored mine portal set into a dark slate crag with wooden pulley headframe, rail tracks, minecart full of glossy black coal chunks, lantern and pickaxes."
+    },
+    {
+      "id": "iron_mine",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Železný důl",
+        "en": "Iron Mine"
+      },
+      "category": "mining",
+      "role": "mine",
+      "sprite": {
+        "filename": "iron_mine.png",
+        "webPublicPath": "/sprites/buildings/iron_mine.png",
+        "effectiveWebPublicPath": "/sprites/buildings/iron_mine.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/iron_mine.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/iron_mine",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/iron_mine",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/iron_mine.png",
+        "widthPx": 640,
+        "heightPx": 533,
+        "aspectRatioHOverW": 0.8328,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": false,
+        "chimneyOffsetNormalized": null
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 1.65,
+        "allowedTerrain": [
+          "mountain",
+          "rocky_ground"
+        ],
+        "requiresDeposit": "iron_vein",
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 4
+          }
+        ],
+        "constructionSeconds": 6.0,
+        "workIntervalSeconds": 4.8,
+        "inputs": [
+          {
+            "resourceId": "any_food",
+            "amount": 1,
+            "acceptedResources": [
+              "fish",
+              "bread",
+              "meat"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "iron_ore",
+            "amount": 1
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "miner"
+      },
+      "aiHints": {
+        "buildPriorityStage": 3,
+        "placementStrategy": "mountain_iron_deposit",
+        "pairWith": [
+          "iron_smelter"
+        ],
+        "summary": "Mines raw iron ore from mountain iron veins in exchange for miner food rations."
+      },
+      "visualDescription": "Stone-and-timber mine entrance carved into a rust-streaked rock slope with slate gear shed, winch crane, ore chute and piles of reddish-brown iron ore."
+    },
+    {
+      "id": "gold_mine",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Zlatý důl",
+        "en": "Gold Mine"
+      },
+      "category": "mining",
+      "role": "mine",
+      "sprite": {
+        "filename": "gold_mine.png",
+        "webPublicPath": "/sprites/buildings/gold_mine.png",
+        "effectiveWebPublicPath": "/sprites/buildings/gold_mine.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/gold_mine.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/gold_mine",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/gold_mine",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/gold_mine.png",
+        "widthPx": 640,
+        "heightPx": 520,
+        "aspectRatioHOverW": 0.8125,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": false,
+        "chimneyOffsetNormalized": null
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 1.65,
+        "allowedTerrain": [
+          "mountain",
+          "rocky_ground"
+        ],
+        "requiresDeposit": "gold_vein",
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 4
+          }
+        ],
+        "constructionSeconds": 6.5,
+        "workIntervalSeconds": 5.5,
+        "inputs": [
+          {
+            "resourceId": "any_food",
+            "amount": 1,
+            "acceptedResources": [
+              "fish",
+              "bread",
+              "meat"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "gold_ore",
+            "amount": 1
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "miner"
+      },
+      "aiHints": {
+        "buildPriorityStage": 4,
+        "placementStrategy": "mountain_gold_deposit",
+        "pairWith": [
+          "mint"
+        ],
+        "summary": "Extracts precious gold ore from deep mountain quartz veins when supplied with food; feeds the Royal Mint."
+      },
+      "visualDescription": "Dressed-stone and oak mine adit in a quartz-veined granite outcrop with shingled assay hut, wooden sluice box and reinforced chests of gleaming gold nuggets."
+    },
+    {
+      "id": "charcoal_burner",
+      "status": "pending_sprite_quota",
+      "spriteAvailable": false,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Uhlíř (Milíř)",
+        "en": "Charcoal Burner"
+      },
+      "category": "mining",
+      "role": "processor",
+      "sprite": {
+        "filename": "charcoal_burner.png",
+        "webPublicPath": "/sprites/buildings/charcoal_burner.png",
+        "effectiveWebPublicPath": "/sprites/buildings/woodcutter.png",
+        "fallbackSpriteId": "woodcutter",
+        "webRepoPath": "Game/public/sprites/buildings/charcoal_burner.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/charcoal_burner",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/woodcutter",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/charcoal_burner.png",
+        "widthPx": 768,
+        "heightPx": 596,
+        "aspectRatioHOverW": 0.776,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.52,
+          "y": 0.24
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 0.95,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          },
+          {
+            "resourceId": "stone",
+            "amount": 1
+          }
+        ],
+        "constructionSeconds": 4.5,
+        "workIntervalSeconds": 5.2,
+        "inputs": [
+          {
+            "resourceId": "timber",
+            "amount": 2
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "coal",
+            "amount": 1
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "charcoal_burner"
+      },
+      "aiHints": {
+        "buildPriorityStage": 3,
+        "placementStrategy": "near_woodcutter_when_mountain_coal_scarce",
+        "pairWith": [
+          "woodcutter",
+          "forester",
+          "iron_smelter"
+        ],
+        "summary": "Slow-burns timber logs in an earth kiln mound into charcoal fuel; renewable fallback when mountain coal veins are distant or depleted."
+      },
+      "visualDescription": "Rustic shingle hut beside a domed earth-and-turf charcoal kiln mound braced with timber stakes, cordwood stacks, shovels and baskets of black charcoal."
+    },
+    {
+      "id": "iron_smelter",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Slévárna železa",
+        "en": "Iron Smelter"
+      },
+      "category": "industry_crafting",
+      "role": "processor",
+      "sprite": {
+        "filename": "iron_smelter.png",
+        "webPublicPath": "/sprites/buildings/iron_smelter.png",
+        "effectiveWebPublicPath": "/sprites/buildings/iron_smelter.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/iron_smelter.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/iron_smelter",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/iron_smelter",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/iron_smelter.png",
+        "widthPx": 640,
+        "heightPx": 596,
+        "aspectRatioHOverW": 0.9313,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.45,
+          "y": 0.08
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 1.0,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          },
+          {
+            "resourceId": "stone",
+            "amount": 3
+          }
+        ],
+        "constructionSeconds": 5.5,
+        "workIntervalSeconds": 4.5,
+        "inputs": [
+          {
+            "resourceId": "iron_ore",
+            "amount": 1
+          },
+          {
+            "resourceId": "coal",
+            "amount": 1
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "iron_bars",
+            "amount": 1
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "smelter"
+      },
+      "aiHints": {
+        "buildPriorityStage": 3,
+        "placementStrategy": "between_iron_mine_coal_mine_and_armory",
+        "pairWith": [
+          "iron_mine",
+          "coal_mine",
+          "toolmaker",
+          "armory"
+        ],
+        "summary": "Smelts raw iron ore with coal in a stone blast furnace to cast refined iron bars for tools and weapons."
+      },
+      "visualDescription": "Heavy stone medieval blast furnace and slate-roofed foundry shed with glowing orange hearth opening, leather bellows, coal bin and stacked cast iron ingots."
+    },
+    {
+      "id": "toolmaker",
+      "status": "pending_sprite_quota",
+      "spriteAvailable": false,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Nástrojář",
+        "en": "Toolmaker's Workshop"
+      },
+      "category": "industry_crafting",
+      "role": "processor",
+      "sprite": {
+        "filename": "toolmaker.png",
+        "webPublicPath": "/sprites/buildings/toolmaker.png",
+        "effectiveWebPublicPath": "/sprites/buildings/iron_smelter.png",
+        "fallbackSpriteId": "iron_smelter",
+        "webRepoPath": "Game/public/sprites/buildings/toolmaker.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/toolmaker",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/iron_smelter",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/toolmaker.png",
+        "widthPx": 640,
+        "heightPx": 596,
+        "aspectRatioHOverW": 0.9313,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.48,
+          "y": 0.12
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 0.95,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 3
+          },
+          {
+            "resourceId": "stone",
+            "amount": 2
+          }
+        ],
+        "constructionSeconds": 5.5,
+        "workIntervalSeconds": 5.0,
+        "inputs": [
+          {
+            "resourceId": "iron_bars",
+            "amount": 1
+          },
+          {
+            "resourceId": "planks",
+            "amount": 1
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "tools",
+            "amount": 1
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "toolmaker"
+      },
+      "aiHints": {
+        "buildPriorityStage": 3,
+        "placementStrategy": "near_iron_smelter_and_sawmill",
+        "pairWith": [
+          "iron_smelter",
+          "sawmill"
+        ],
+        "summary": "Forges axes, pickaxes, saws, scythes, hammers, and fishing hooks needed to equip new specialized workers."
+      },
+      "visualDescription": "Artisan half-timbered workshop with open porch forge, iron anvil on oak stump, sandstone grindstone wheel, workbench and rack of axes, picks, saws and scythes."
+    },
+    {
+      "id": "armory",
+      "status": "pending_sprite_quota",
+      "spriteAvailable": false,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Zbrojírna",
+        "en": "Weaponsmith / Armory"
+      },
+      "category": "industry_crafting",
+      "role": "processor",
+      "sprite": {
+        "filename": "armory.png",
+        "webPublicPath": "/sprites/buildings/armory.png",
+        "effectiveWebPublicPath": "/sprites/buildings/iron_smelter.png",
+        "fallbackSpriteId": "iron_smelter",
+        "webRepoPath": "Game/public/sprites/buildings/armory.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/armory",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/iron_smelter",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/armory.png",
+        "widthPx": 640,
+        "heightPx": 596,
+        "aspectRatioHOverW": 0.9313,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.44,
+          "y": 0.1
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 1.0,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          },
+          {
+            "resourceId": "stone",
+            "amount": 4
+          }
+        ],
+        "constructionSeconds": 6.0,
+        "workIntervalSeconds": 4.8,
+        "inputs": [
+          {
+            "resourceId": "iron_bars",
+            "amount": 1
+          },
+          {
+            "resourceId": "coal",
+            "amount": 1
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "weapons",
+            "amount": 1
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "weaponsmith"
+      },
+      "aiHints": {
+        "buildPriorityStage": 4,
+        "placementStrategy": "between_iron_smelter_and_barracks",
+        "pairWith": [
+          "iron_smelter",
+          "coal_mine",
+          "barracks"
+        ],
+        "summary": "Forges steel swords, halberds, and heraldic shields from iron bars and coal to arm soldiers at the Barracks."
+      },
+      "visualDescription": "Fortified stone-and-timber medieval smithy with crenellated accent, glowing forge canopy, quenching barrel, anvil and racks of steel swords, halberds and red-gold shields."
+    },
+    {
+      "id": "mint",
+      "status": "pending_sprite_quota",
+      "spriteAvailable": false,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Mincovna",
+        "en": "Royal Mint"
+      },
+      "category": "industry_crafting",
+      "role": "processor",
+      "sprite": {
+        "filename": "mint.png",
+        "webPublicPath": "/sprites/buildings/mint.png",
+        "effectiveWebPublicPath": "/sprites/buildings/stonecutter.png",
+        "fallbackSpriteId": "stonecutter",
+        "webRepoPath": "Game/public/sprites/buildings/mint.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/mint",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/stonecutter",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/mint.png",
+        "widthPx": 768,
+        "heightPx": 675,
+        "aspectRatioHOverW": 0.8789,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.52,
+          "y": 0.1
+        }
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 0.95,
+        "allowedTerrain": [
+          "meadow",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 2
+          },
+          {
+            "resourceId": "stone",
+            "amount": 4
+          }
+        ],
+        "constructionSeconds": 6.5,
+        "workIntervalSeconds": 5.0,
+        "inputs": [
+          {
+            "resourceId": "gold_ore",
+            "amount": 1
+          },
+          {
+            "resourceId": "coal",
+            "amount": 1
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "gold_coins",
+            "amount": 1
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "minter"
+      },
+      "aiHints": {
+        "buildPriorityStage": 4,
+        "placementStrategy": "near_gold_mine_and_hq",
+        "pairWith": [
+          "gold_mine",
+          "coal_mine",
+          "barracks",
+          "fortress"
+        ],
+        "summary": "Smelts gold ore and strikes royal gold coins used to promote garrisoned soldiers to elite combat ranks."
+      },
+      "visualDescription": "Ornate dressed-stone medieval guildhouse with steep blue-slate roof, arched leaded windows, iron vault door, royal crest, screw coining press and chest of gold coins."
+    },
+    {
+      "id": "storehouse",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Skladiště",
+        "en": "Storehouse / Warehouse"
+      },
+      "category": "logistics_trade",
+      "role": "storage",
+      "sprite": {
+        "filename": "storehouse.png",
+        "webPublicPath": "/sprites/buildings/storehouse.png",
+        "effectiveWebPublicPath": "/sprites/buildings/storehouse.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/storehouse.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/storehouse",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/storehouse",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/storehouse.png",
+        "widthPx": 768,
+        "heightPx": 725,
+        "aspectRatioHOverW": 0.944,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.54,
+        "hasChimney": false,
+        "chimneyOffsetNormalized": null
+      },
+      "placement": {
+        "footprintW": 3,
+        "footprintH": 3,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 3
+        },
+        "maxSlopeDelta": 1.0,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 4
+          },
+          {
+            "resourceId": "stone",
+            "amount": 4
+          }
+        ],
+        "constructionSeconds": 6.5,
+        "workIntervalSeconds": 0.0,
+        "inputs": [],
+        "outputs": [],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "carrier"
+      },
+      "aiHints": {
+        "buildPriorityStage": 3,
+        "placementStrategy": "regional_logistics_hub_every_25_tiles",
+        "summary": "Secondary regional stockpile and carrier dispatch depot; relieves traffic bottlenecks at the main Headquarters."
+      },
+      "visualDescription": "Large two-story stone-and-half-timbered warehouse with twin terracotta gables, upper loft crane hoist, wide double cargo doors and courtyard of crates, barrels and planks."
+    },
+    {
+      "id": "donkey_farm",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Chov oslů",
+        "en": "Donkey Farm"
+      },
+      "category": "logistics_trade",
+      "role": "processor",
+      "sprite": {
+        "filename": "donkey_farm.png",
+        "webPublicPath": "/sprites/buildings/donkey_farm.png",
+        "effectiveWebPublicPath": "/sprites/buildings/donkey_farm.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/donkey_farm.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/donkey_farm",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/donkey_farm",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/donkey_farm.png",
+        "widthPx": 768,
+        "heightPx": 619,
+        "aspectRatioHOverW": 0.806,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.54,
+        "hasChimney": false,
+        "chimneyOffsetNormalized": null
+      },
+      "placement": {
+        "footprintW": 3,
+        "footprintH": 3,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 3
+        },
+        "maxSlopeDelta": 0.9,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 4
+          },
+          {
+            "resourceId": "stone",
+            "amount": 3
+          }
+        ],
+        "constructionSeconds": 6.0,
+        "workIntervalSeconds": 6.0,
+        "inputs": [
+          {
+            "resourceId": "grain",
+            "amount": 1
+          },
+          {
+            "resourceId": "water",
+            "amount": 1
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "donkeys",
+            "amount": 1
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "breeder"
+      },
+      "aiHints": {
+        "buildPriorityStage": 3,
+        "placementStrategy": "near_farm_and_well",
+        "pairWith": [
+          "farm",
+          "well"
+        ],
+        "summary": "Breeds pack donkeys using grain and water; assigns a second carrier (pack mule) onto high-traffic cobbled road segments to double throughput."
+      },
+      "visualDescription": "L-shaped medieval timber-and-stone stable with thatched/tiled roofs, fenced dirt-and-cobble paddock, open stalls with hay racks, pack-saddles, water trough and cart."
+    },
+    {
+      "id": "market",
+      "status": "pending_sprite_quota",
+      "spriteAvailable": false,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Tržiště",
+        "en": "Marketplace"
+      },
+      "category": "logistics_trade",
+      "role": "trade",
+      "sprite": {
+        "filename": "market.png",
+        "webPublicPath": "/sprites/buildings/market.png",
+        "effectiveWebPublicPath": "/sprites/buildings/storehouse.png",
+        "fallbackSpriteId": "storehouse",
+        "webRepoPath": "Game/public/sprites/buildings/market.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/market",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/storehouse",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/market.png",
+        "widthPx": 768,
+        "heightPx": 725,
+        "aspectRatioHOverW": 0.944,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.54,
+        "hasChimney": false,
+        "chimneyOffsetNormalized": null
+      },
+      "placement": {
+        "footprintW": 3,
+        "footprintH": 3,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 3
+        },
+        "maxSlopeDelta": 0.9,
+        "allowedTerrain": [
+          "meadow",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 4
+          },
+          {
+            "resourceId": "stone",
+            "amount": 4
+          }
+        ],
+        "constructionSeconds": 6.5,
+        "workIntervalSeconds": 0.0,
+        "inputs": [],
+        "outputs": [],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "merchant"
+      },
+      "aiHints": {
+        "buildPriorityStage": 4,
+        "placementStrategy": "central_road_junction_near_storehouse",
+        "summary": "Enables bartering surplus resources for scarce materials and dispatching overland trade caravans."
+      },
+      "visualDescription": "Cobbled medieval market square with central octagonal guild weigh-house bell pavilion surrounded by red-gold and cream merchant stalls, scales, baskets and trade goods."
+    },
+    {
+      "id": "harbor",
+      "status": "pending_sprite_quota",
+      "spriteAvailable": false,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Přístav",
+        "en": "Harbor"
+      },
+      "category": "logistics_trade",
+      "role": "trade",
+      "sprite": {
+        "filename": "harbor.png",
+        "webPublicPath": "/sprites/buildings/harbor.png",
+        "effectiveWebPublicPath": "/sprites/buildings/storehouse.png",
+        "fallbackSpriteId": "storehouse",
+        "webRepoPath": "Game/public/sprites/buildings/harbor.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/harbor",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/storehouse",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/harbor.png",
+        "widthPx": 768,
+        "heightPx": 725,
+        "aspectRatioHOverW": 0.944,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.54,
+        "hasChimney": false,
+        "chimneyOffsetNormalized": null
+      },
+      "placement": {
+        "footprintW": 3,
+        "footprintH": 3,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 3
+        },
+        "maxSlopeDelta": 1.15,
+        "allowedTerrain": [
+          "meadow",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": true,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 5
+          },
+          {
+            "resourceId": "stone",
+            "amount": 5
+          }
+        ],
+        "constructionSeconds": 7.5,
+        "workIntervalSeconds": 0.0,
+        "inputs": [],
+        "outputs": [],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "sailor"
+      },
+      "aiHints": {
+        "buildPriorityStage": 4,
+        "placementStrategy": "coastal_or_river_shoreline",
+        "summary": "Coastal stone quay and harbor warehouse enabling waterborne logistics across lakes/seas and naval expeditions."
+      },
+      "visualDescription": "Stone-and-half-timbered customs warehouse on a dressed-stone quay with oak pier pilings, rotating wooden cargo crane, mooring bollards, ropes, anchor and crates."
+    },
+    {
+      "id": "watchtower",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Strážní věž",
+        "en": "Watchtower"
+      },
+      "category": "military",
+      "role": "military",
+      "sprite": {
+        "filename": "watchtower.png",
+        "webPublicPath": "/sprites/buildings/watchtower.png",
+        "effectiveWebPublicPath": "/sprites/buildings/watchtower.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/watchtower.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/watchtower",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/watchtower",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/watchtower.png",
+        "widthPx": 493,
+        "heightPx": 640,
+        "aspectRatioHOverW": 1.2982,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": false,
+        "chimneyOffsetNormalized": null
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 1.15,
+        "allowedTerrain": [
+          "meadow",
+          "forest_floor",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 3
+          },
+          {
+            "resourceId": "stone",
+            "amount": 5
+          }
+        ],
+        "constructionSeconds": 6.5,
+        "workIntervalSeconds": 0.0,
+        "inputs": [],
+        "outputs": [],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": 16,
+        "garrisonMax": 6,
+        "militaryTier": 2,
+        "attackRadius": null,
+        "workerProfession": "soldier"
+      },
+      "aiHints": {
+        "buildPriorityStage": 3,
+        "placementStrategy": "contested_border_chokepoint",
+        "summary": "Tier-2 fortified stone watchtower with wider territory projection, extended fog-of-war sight, and 6-soldier garrison."
+      },
+      "visualDescription": "Tall buttressed medieval stone watchtower with crenellated parapet, overhanging timber machicolation gallery, steep octagonal terracotta spire, red-gold pennant and brazier."
+    },
+    {
+      "id": "barracks",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Kasárna",
+        "en": "Barracks"
+      },
+      "category": "military",
+      "role": "recruitment",
+      "sprite": {
+        "filename": "barracks.png",
+        "webPublicPath": "/sprites/buildings/barracks.png",
+        "effectiveWebPublicPath": "/sprites/buildings/barracks.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/barracks.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/barracks",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/barracks",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/barracks.png",
+        "widthPx": 768,
+        "heightPx": 664,
+        "aspectRatioHOverW": 0.8646,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.54,
+        "hasChimney": true,
+        "chimneyOffsetNormalized": {
+          "x": 0.35,
+          "y": 0.16
+        }
+      },
+      "placement": {
+        "footprintW": 3,
+        "footprintH": 3,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 3
+        },
+        "maxSlopeDelta": 0.95,
+        "allowedTerrain": [
+          "meadow",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 4
+          },
+          {
+            "resourceId": "stone",
+            "amount": 5
+          }
+        ],
+        "constructionSeconds": 7.0,
+        "workIntervalSeconds": 5.5,
+        "inputs": [
+          {
+            "resourceId": "weapons",
+            "amount": 1
+          },
+          {
+            "resourceId": "beer",
+            "amount": 1
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "soldier",
+            "amount": 1
+          }
+        ],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": null,
+        "workerProfession": "soldier"
+      },
+      "aiHints": {
+        "buildPriorityStage": 4,
+        "placementStrategy": "near_armory_brewery_and_frontline_roads",
+        "pairWith": [
+          "armory",
+          "brewery"
+        ],
+        "summary": "Trains and equips idle settlers with forged weapons and beer into combat soldiers who march to garrison border structures."
+      },
+      "visualDescription": "Walled 3x3 military training courtyard with two-story stone-and-half-timbered garrison hall, arched gate, training dummy, archery target, weapon racks and crimson-gold banners."
+    },
+    {
+      "id": "fortress",
+      "status": "generated",
+      "spriteAvailable": true,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Pevnost",
+        "en": "Fortress"
+      },
+      "category": "military",
+      "role": "military",
+      "sprite": {
+        "filename": "fortress.png",
+        "webPublicPath": "/sprites/buildings/fortress.png",
+        "effectiveWebPublicPath": "/sprites/buildings/fortress.png",
+        "fallbackSpriteId": null,
+        "webRepoPath": "Game/public/sprites/buildings/fortress.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/fortress",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/fortress",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/fortress.png",
+        "widthPx": 768,
+        "heightPx": 738,
+        "aspectRatioHOverW": 0.9609,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.56,
+        "hasChimney": false,
+        "chimneyOffsetNormalized": null
+      },
+      "placement": {
+        "footprintW": 3,
+        "footprintH": 3,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 3
+        },
+        "maxSlopeDelta": 1.1,
+        "allowedTerrain": [
+          "meadow",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 5
+          },
+          {
+            "resourceId": "stone",
+            "amount": 9
+          }
+        ],
+        "constructionSeconds": 9.5,
+        "workIntervalSeconds": 0.0,
+        "inputs": [],
+        "outputs": [],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": 22,
+        "garrisonMax": 10,
+        "militaryTier": 3,
+        "attackRadius": null,
+        "workerProfession": "soldier"
+      },
+      "aiHints": {
+        "buildPriorityStage": 5,
+        "placementStrategy": "major_frontline_stronghold",
+        "summary": "Tier-3 heavy stone border citadel holding up to 10 soldiers and projecting massive territory control."
+      },
+      "visualDescription": "Imposing stone citadel with four round crenellated corner turrets with conical roofs, thick battered curtain walls, twin-towered portcullis barbican, central keep and royal banners."
+    },
+    {
+      "id": "catapult",
+      "status": "pending_sprite_quota",
+      "spriteAvailable": false,
+      "implementedInWebSim": false,
+      "implementedInUnitySim": false,
+      "names": {
+        "cs": "Katapult",
+        "en": "Catapult Emplacement"
+      },
+      "category": "military",
+      "role": "siege",
+      "sprite": {
+        "filename": "catapult.png",
+        "webPublicPath": "/sprites/buildings/catapult.png",
+        "effectiveWebPublicPath": "/sprites/buildings/watchtower.png",
+        "fallbackSpriteId": "watchtower",
+        "webRepoPath": "Game/public/sprites/buildings/catapult.png",
+        "unityResourcesLoadPath": "Sprites/Buildings/catapult",
+        "effectiveUnityResourcesLoadPath": "Sprites/Buildings/watchtower",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Buildings/catapult.png",
+        "widthPx": 493,
+        "heightPx": 640,
+        "aspectRatioHOverW": 1.2982,
+        "format": "RGBA8_PNG_TRANSPARENT",
+        "anchorNormalized": {
+          "x": 0.5,
+          "y": 1.0
+        },
+        "recommendedScaleBoost": 0.52,
+        "hasChimney": false,
+        "chimneyOffsetNormalized": null
+      },
+      "placement": {
+        "footprintW": 2,
+        "footprintH": 2,
+        "entranceFlagOffset": {
+          "dx": 1,
+          "dy": 2
+        },
+        "maxSlopeDelta": 1.05,
+        "allowedTerrain": [
+          "meadow",
+          "rocky_ground"
+        ],
+        "requiresDeposit": null,
+        "requiresShoreline": false,
+        "buildableByPlayer": true
+      },
+      "economy": {
+        "constructionCosts": [
+          {
+            "resourceId": "planks",
+            "amount": 4
+          },
+          {
+            "resourceId": "stone",
+            "amount": 5
+          }
+        ],
+        "constructionSeconds": 7.0,
+        "workIntervalSeconds": 8.0,
+        "inputs": [
+          {
+            "resourceId": "stone",
+            "amount": 1
+          }
+        ],
+        "outputs": [],
+        "gatherKind": null,
+        "gatherRadius": null,
+        "plantsNode": null,
+        "territoryRadius": null,
+        "garrisonMax": null,
+        "militaryTier": null,
+        "attackRadius": 20,
+        "workerProfession": "siege_engineer"
+      },
+      "aiHints": {
+        "buildPriorityStage": 5,
+        "placementStrategy": "border_within_20_tiles_of_enemy_military",
+        "pairWith": [
+          "stonecutter"
+        ],
+        "summary": "Stationary siege weapon consuming delivered stone blocks to hurl boulders at enemy guardhouses, watchtowers, and fortresses."
+      },
+      "visualDescription": "Fortified stone-and-timber siege bastion with heavy oak torsion catapult on a swivel ring, stone breastwork parapet, pyramid of carved stone boulders and winch shelter."
+    }
+  ]
+}
