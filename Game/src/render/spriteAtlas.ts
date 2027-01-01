@@ -2,9 +2,17 @@ import {
   PENDING_SPRITE_FALLBACKS,
   READY_BUILDING_SPRITE_IDS
 } from '../sim/buildingCatalog.ts';
+import {
+  READY_RESOURCE_SPRITE_IDS,
+  READY_TOOL_SPRITE_IDS,
+  READY_WORLD_OBJECT_SPRITE_IDS
+} from '../sim/objectCatalog.ts';
 
 export interface SpriteAtlas {
   buildings: Record<string, HTMLImageElement>;
+  resources: Record<string, HTMLImageElement>;
+  tools: Record<string, HTMLImageElement>;
+  worldObjects: Record<string, HTMLImageElement>;
   treeOak: HTMLImageElement[];
   treeSpruce: HTMLImageElement[];
   bushWild: HTMLImageElement;
@@ -21,18 +29,28 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-export async function loadSpriteAtlas(): Promise<SpriteAtlas> {
-  const buildingEntries = await Promise.all(
-    READY_BUILDING_SPRITE_IDS.map(async (id) => {
-      const img = await loadImage(`/sprites/buildings/${id}.png`);
-      return [id, img] as const;
-    })
+async function loadGroup(
+  folder: string,
+  ids: readonly string[]
+): Promise<Record<string, HTMLImageElement>> {
+  const entries = await Promise.all(
+    ids.map(async (id) => [id, await loadImage(`/sprites/${folder}/${id}.png`)] as const)
   );
-
-  const buildings: Record<string, HTMLImageElement> = {};
-  for (const [id, img] of buildingEntries) {
-    buildings[id] = img;
+  const out: Record<string, HTMLImageElement> = {};
+  for (const [id, img] of entries) {
+    out[id] = img;
   }
+  return out;
+}
+
+export async function loadSpriteAtlas(): Promise<SpriteAtlas> {
+  const [buildings, resources, tools, worldObjects] = await Promise.all([
+    loadGroup('buildings', READY_BUILDING_SPRITE_IDS),
+    loadGroup('resources', READY_RESOURCE_SPRITE_IDS),
+    loadGroup('tools', READY_TOOL_SPRITE_IDS),
+    loadGroup('world', READY_WORLD_OBJECT_SPRITE_IDS)
+  ]);
+
   for (const [pendingId, fallbackId] of Object.entries(PENDING_SPRITE_FALLBACKS)) {
     if (!buildings[pendingId] && buildings[fallbackId]) {
       buildings[pendingId] = buildings[fallbackId];
@@ -61,6 +79,9 @@ export async function loadSpriteAtlas(): Promise<SpriteAtlas> {
 
   return {
     buildings,
+    resources,
+    tools,
+    worldObjects,
     treeOak: [oak0, oak1, oak2],
     treeSpruce: [spruce0, spruce1],
     bushWild,

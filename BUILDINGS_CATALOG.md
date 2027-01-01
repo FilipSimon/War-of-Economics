@@ -8,11 +8,15 @@ Tento dokument slouží jako kompletní, strojově i lidsky čitelná specifikac
 
 | Soubor / Složka | Účel pro AI a engine |
 | --- | --- |
-| `Game/public/sprites/buildings/*.png` | **Všech 31 hotových průhledných RGBA PNG spritů** (`640 px` pro `2×2`, `768 px` pro `3×3`, jednotný malířský 2.5D izometrický styl, čisté alfa oříznutí). |
-| `Assets/_Project/Resources/Sprites/Buildings/*.png` | Stejných **31 RGBA PNG spritů + `.png.meta`** synchronizovaných pro Unity URP (`Resources.Load<Texture2D>("Sprites/Buildings/<id>")`). |
-| `Game/public/sprites/buildings/manifest.json` | **Strojově čitelný JSON manifest všech 31 budov a 20 surovin** (přesné rozměry v pixelech, poměry stran, izometrické kotvy, pozice komínů, vstupy/výstupy, terénní pravidla a AI heuristiky). |
-| `Game/src/sim/buildingCatalog.ts` | **Typovaný TypeScript katalog** všech 31 budov (`BUILDING_CATALOG`, `READY_BUILDING_SPRITE_IDS`, `getBuildingScaleBoost`). |
-| `Game/src/render/spriteAtlas.ts` | Automaticky načítá všech **31 hotových PNG spritů** do `atlas.buildings[id]`, takže jakákoliv budova aktivovaná v simulaci se okamžitě vykreslí. |
+| `Game/public/sprites/buildings/*.png` | **Všech 31 hotových průhledných RGBA PNG spritů budov** (`640 px` pro `2×2`, `768 px` pro `3×3`, jednotný malířský 2.5D izometrický styl, čisté alfa oříznutí). |
+| `Game/public/sprites/resources/*.png` | **18 průhledných RGBA PNG spritů surovin a nákladu** (`256 px` — uhlí, železná a zlatá ruda, ingoty, mince, klády, prkna, kámen, bedna s nářadím, vědro s vodou, obilí, mouka, chléb, maso, ryby, pivo, vepř, zbraně). |
+| `Game/public/sprites/tools/*.png` | **9 průhledných RGBA PNG spritů jednotlivých nástrojů a zbraní** (`256 px` — sekera, krumpáč, pila, kosa, rýč, kladivo s kleštěmi, rybářský prut se sítí, meč, štít s halapartnou). |
+| `Game/public/sprites/world/*.png` | **9 průhledných RGBA PNG spritů mapových objektů a ložisek** (`320–420 px` — horská ložiska uhlí, železa a zlata, zelené a zralé obilné pole, pařez, cedulka geologa, hraniční patník s vlajkou, obchodní loď koga). |
+| `Game/public/sprites/animals/*.png` | **Složka pro lesní zvěř, dobytek a soumary** (`320 px` — jelen, srna, divočák, zajíc, domácí vepř, nákladní osel, hejno ryb, ovce, dřevěný vozík). |
+| `Assets/_Project/Resources/Sprites/Buildings/*.png` & `Objects/**` | Kompletní zrcadlo všech budov i objektů včetně `.meta` souborů pro Unity URP (`Resources.Load<Texture2D>`). |
+| `Game/public/sprites/buildings/manifest.json` & `Game/public/sprites/objects_manifest.json` | **Strojově čitelné JSON manifesty** všech budov, surovin, nástrojů, mapových ložisek i zvířat pro jakoukoliv další AI. |
+| `Game/src/sim/buildingCatalog.ts` & `Game/src/sim/objectCatalog.ts` | **Typované TypeScript katalogy** všech budov a herních objektů. |
+| `Game/src/render/spriteAtlas.ts` | Automaticky přednačítá `buildings`, `resources`, `tools` i `worldObjects` přímo do `SpriteAtlas`. |
 | `Tools/process_building_sprites.py` | **CLI nástroj pro alfa ořez a zápis do manifestu** — z libovolného nového renderu na bílém pozadí (`#FFFFFF`) jedním příkazem vytvoří oříznutý RGBA PNG pro Web i Unity a aktualizuje `manifest.json`. |
 
 ---

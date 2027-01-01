@@ -1,0 +1,1115 @@
+{
+  "schemaVersion": "1.0.0",
+  "gameTitle": "The War of Logistic",
+  "newlyGeneratedObjectsCount": 36,
+  "existingPreservedObjectsCount": 8,
+  "folders": {
+    "resources": "Game/public/sprites/resources/ (18 transportable goods: ores, metals, wood, stone, water bucket, grain, flour, bread, meat, fish, beer, pigs, tools crate, weapons)",
+    "tools": "Game/public/sprites/tools/ (9 individual worker tools & soldier weapons)",
+    "animals": "Game/public/sprites/animals/ (8 wild game & livestock animals + wooden cargo cart)",
+    "world": "Game/public/sprites/world/ (9 world map ore deposits, wheat fields, tree stump, geologist sign, border stone, trade ship)",
+    "unityMirror": "Assets/_Project/Resources/Sprites/Objects/{Resources,Tools,Animals,World}/"
+  },
+  "objects": [
+    {
+      "id": "coal",
+      "names": {
+        "cs": "Uhlí",
+        "en": "Coal"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "coal",
+      "profession": null,
+      "usedByBuildings": [
+        "coal_mine",
+        "charcoal_burner",
+        "iron_smelter",
+        "armory",
+        "mint"
+      ],
+      "descriptionCs": "Koš s lesklými kusy černého uhlí pro vytápění vysokých pecí, kováren a mincovny.",
+      "sprite": {
+        "filename": "coal.png",
+        "webPublicPath": "/sprites/resources/coal.png",
+        "webRepoPath": "Game/public/sprites/resources/coal.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/coal",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/coal.png",
+        "widthPx": 256,
+        "heightPx": 238,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "iron_ore",
+      "names": {
+        "cs": "Železná ruda",
+        "en": "Iron Ore"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "iron_ore",
+      "profession": null,
+      "usedByBuildings": [
+        "iron_mine",
+        "iron_smelter"
+      ],
+      "descriptionCs": "Dřevěná přepravka s rezavě červenými kusy surové železné rudy z horského dolu.",
+      "sprite": {
+        "filename": "iron_ore.png",
+        "webPublicPath": "/sprites/resources/iron_ore.png",
+        "webRepoPath": "Game/public/sprites/resources/iron_ore.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/iron_ore",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/iron_ore.png",
+        "widthPx": 256,
+        "heightPx": 216,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "gold_ore",
+      "names": {
+        "cs": "Zlatá ruda",
+        "en": "Gold Ore"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "gold_ore",
+      "profession": null,
+      "usedByBuildings": [
+        "gold_mine",
+        "mint"
+      ],
+      "descriptionCs": "Okovaná hornická přepravka s křemenem prorostlým třpytivými nugety ryzího zlata.",
+      "sprite": {
+        "filename": "gold_ore.png",
+        "webPublicPath": "/sprites/resources/gold_ore.png",
+        "webRepoPath": "Game/public/sprites/resources/gold_ore.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/gold_ore",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/gold_ore.png",
+        "widthPx": 256,
+        "heightPx": 212,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "iron_bars",
+      "names": {
+        "cs": "Železné ingoty",
+        "en": "Iron Bars"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "iron_bars",
+      "profession": null,
+      "usedByBuildings": [
+        "iron_smelter",
+        "toolmaker",
+        "armory"
+      ],
+      "descriptionCs": "Pyramida těžkých odlitých ingotů kujného železa ze slévárny.",
+      "sprite": {
+        "filename": "iron_bars.png",
+        "webPublicPath": "/sprites/resources/iron_bars.png",
+        "webRepoPath": "Game/public/sprites/resources/iron_bars.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/iron_bars",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/iron_bars.png",
+        "widthPx": 256,
+        "heightPx": 203,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "gold_coins",
+      "names": {
+        "cs": "Zlaté mince",
+        "en": "Gold Coins"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "gold_coins",
+      "profession": null,
+      "usedByBuildings": [
+        "mint",
+        "guardhouse",
+        "watchtower",
+        "fortress"
+      ],
+      "descriptionCs": "Otevřená okovaná truhlička přetékající raženými královskými zlatými mincemi.",
+      "sprite": {
+        "filename": "gold_coins.png",
+        "webPublicPath": "/sprites/resources/gold_coins.png",
+        "webRepoPath": "Game/public/sprites/resources/gold_coins.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/gold_coins",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/gold_coins.png",
+        "widthPx": 235,
+        "heightPx": 256,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "timber",
+      "names": {
+        "cs": "Klády",
+        "en": "Timber Logs"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "timber",
+      "profession": null,
+      "usedByBuildings": [
+        "woodcutter",
+        "sawmill",
+        "charcoal_burner"
+      ],
+      "descriptionCs": "Svazek tří čerstvě pokácených dubových kmenů převázaný konopným lanem.",
+      "sprite": {
+        "filename": "timber.png",
+        "webPublicPath": "/sprites/resources/timber.png",
+        "webRepoPath": "Game/public/sprites/resources/timber.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/timber",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/timber.png",
+        "widthPx": 256,
+        "heightPx": 208,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "planks",
+      "names": {
+        "cs": "Prkna",
+        "en": "Wooden Planks"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "planks",
+      "profession": null,
+      "usedByBuildings": [
+        "sawmill",
+        "toolmaker"
+      ],
+      "descriptionCs": "Úhledně svázaný balík nařezaných stavebních prken z pily.",
+      "sprite": {
+        "filename": "planks.png",
+        "webPublicPath": "/sprites/resources/planks.png",
+        "webRepoPath": "Game/public/sprites/resources/planks.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/planks",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/planks.png",
+        "widthPx": 256,
+        "heightPx": 213,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "stone",
+      "names": {
+        "cs": "Opracovaný kámen",
+        "en": "Cut Stone"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "stone",
+      "profession": null,
+      "usedByBuildings": [
+        "stonecutter",
+        "catapult"
+      ],
+      "descriptionCs": "Srovnané kvádry tesané žuly pro stavbu budov, dláždění cest a střelivo katapultu.",
+      "sprite": {
+        "filename": "stone.png",
+        "webPublicPath": "/sprites/resources/stone.png",
+        "webRepoPath": "Game/public/sprites/resources/stone.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/stone",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/stone.png",
+        "widthPx": 256,
+        "heightPx": 221,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "tools",
+      "names": {
+        "cs": "Bedna s nářadím",
+        "en": "Craftsman Tools Crate"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "tools",
+      "profession": null,
+      "usedByBuildings": [
+        "toolmaker",
+        "headquarters",
+        "storehouse"
+      ],
+      "descriptionCs": "Dřevěná přenosná bedýnka s kladivem, kleštěmi, pilou a dlátem z dílny nástrojáře.",
+      "sprite": {
+        "filename": "tools.png",
+        "webPublicPath": "/sprites/resources/tools.png",
+        "webRepoPath": "Game/public/sprites/resources/tools.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/tools",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/tools.png",
+        "widthPx": 251,
+        "heightPx": 256,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "water",
+      "names": {
+        "cs": "Vědro s vodou",
+        "en": "Water Bucket"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "water",
+      "profession": null,
+      "usedByBuildings": [
+        "well",
+        "bakery",
+        "brewery",
+        "pig_farm",
+        "donkey_farm"
+      ],
+      "descriptionCs": "Okované dubové vědro naplněné po okraj průzračnou vodou ze studny.",
+      "sprite": {
+        "filename": "water.png",
+        "webPublicPath": "/sprites/resources/water.png",
+        "webRepoPath": "Game/public/sprites/resources/water.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/water",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/water.png",
+        "widthPx": 191,
+        "heightPx": 256,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "grain",
+      "names": {
+        "cs": "Snop obilí",
+        "en": "Grain Sheaf"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "grain",
+      "profession": null,
+      "usedByBuildings": [
+        "farm",
+        "windmill",
+        "brewery",
+        "pig_farm",
+        "donkey_farm"
+      ],
+      "descriptionCs": "Svázaný zlatý snop zralého pšeničného obilí sklizeného na farmě.",
+      "sprite": {
+        "filename": "grain.png",
+        "webPublicPath": "/sprites/resources/grain.png",
+        "webRepoPath": "Game/public/sprites/resources/grain.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/grain",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/grain.png",
+        "widthPx": 208,
+        "heightPx": 256,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "flour",
+      "names": {
+        "cs": "Pytel mouky",
+        "en": "Flour Sack"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "flour",
+      "profession": null,
+      "usedByBuildings": [
+        "windmill",
+        "bakery"
+      ],
+      "descriptionCs": "Plný plátěný mlynářský pytel jemně namleté bílé mouky s motivem klasu.",
+      "sprite": {
+        "filename": "flour.png",
+        "webPublicPath": "/sprites/resources/flour.png",
+        "webRepoPath": "Game/public/sprites/resources/flour.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/flour",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/flour.png",
+        "widthPx": 234,
+        "heightPx": 256,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "bread",
+      "names": {
+        "cs": "Chléb",
+        "en": "Bread Loaves"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "bread",
+      "profession": null,
+      "usedByBuildings": [
+        "bakery",
+        "coal_mine",
+        "iron_mine",
+        "gold_mine"
+      ],
+      "descriptionCs": "Proutěný pekařský košík se dvěma křupavými zlatohnědými bochníky chleba.",
+      "sprite": {
+        "filename": "bread.png",
+        "webPublicPath": "/sprites/resources/bread.png",
+        "webRepoPath": "Game/public/sprites/resources/bread.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/bread",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/bread.png",
+        "widthPx": 256,
+        "heightPx": 245,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "meat",
+      "names": {
+        "cs": "Maso a uzeniny",
+        "en": "Cured Meat"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "meat",
+      "profession": null,
+      "usedByBuildings": [
+        "hunter",
+        "slaughterhouse",
+        "coal_mine",
+        "iron_mine",
+        "gold_mine"
+      ],
+      "descriptionCs": "Uzená vepřová kýta na kosti s párem klobás na dřevěném prkénku — vydatná strava pro horníky.",
+      "sprite": {
+        "filename": "meat.png",
+        "webPublicPath": "/sprites/resources/meat.png",
+        "webRepoPath": "Game/public/sprites/resources/meat.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/meat",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/meat.png",
+        "widthPx": 256,
+        "heightPx": 220,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "fish",
+      "names": {
+        "cs": "Čerstvé ryby",
+        "en": "Fresh Fish"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "fish",
+      "profession": null,
+      "usedByBuildings": [
+        "fisherman",
+        "coal_mine",
+        "iron_mine",
+        "gold_mine"
+      ],
+      "descriptionCs": "Dva stříbřití říční pstruzi v mělkém proutěném rybářském košíku.",
+      "sprite": {
+        "filename": "fish.png",
+        "webPublicPath": "/sprites/resources/fish.png",
+        "webRepoPath": "Game/public/sprites/resources/fish.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/fish",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/fish.png",
+        "widthPx": 256,
+        "heightPx": 203,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "beer",
+      "names": {
+        "cs": "Sud piva",
+        "en": "Beer Cask"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "beer",
+      "profession": null,
+      "usedByBuildings": [
+        "brewery",
+        "barracks"
+      ],
+      "descriptionCs": "Dubový pivovarský soudek s pípou a zpěněným korbelem pro rekruty v kasárnách.",
+      "sprite": {
+        "filename": "beer.png",
+        "webPublicPath": "/sprites/resources/beer.png",
+        "webRepoPath": "Game/public/sprites/resources/beer.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/beer",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/beer.png",
+        "widthPx": 256,
+        "heightPx": 241,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "pigs",
+      "names": {
+        "cs": "Jateční vepř (surovina)",
+        "en": "Livestock Pig"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "pigs",
+      "profession": null,
+      "usedByBuildings": [
+        "pig_farm",
+        "slaughterhouse"
+      ],
+      "descriptionCs": "Vykrmený vepř připravený k přepravě z vepřína do řeznictví.",
+      "sprite": {
+        "filename": "pigs.png",
+        "webPublicPath": "/sprites/resources/pigs.png",
+        "webRepoPath": "Game/public/sprites/resources/pigs.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/pigs",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/pigs.png",
+        "widthPx": 256,
+        "heightPx": 204,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "weapons",
+      "names": {
+        "cs": "Sada zbraní a štítu",
+        "en": "Weapons & Shield Bundle"
+      },
+      "category": "resource_cargo",
+      "subfolder": "resources",
+      "linkedResourceId": "weapons",
+      "profession": null,
+      "usedByBuildings": [
+        "armory",
+        "barracks"
+      ],
+      "descriptionCs": "Zkřížený ocelový meč s královským červenozlatým štítem pro vyzbrojení vojáků.",
+      "sprite": {
+        "filename": "weapons.png",
+        "webPublicPath": "/sprites/resources/weapons.png",
+        "webRepoPath": "Game/public/sprites/resources/weapons.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Resources/weapons",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Resources/weapons.png",
+        "widthPx": 256,
+        "heightPx": 252,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "tool_axe",
+      "names": {
+        "cs": "Dřevorubecká sekera",
+        "en": "Woodcutter's Axe"
+      },
+      "category": "tool_weapon",
+      "subfolder": "tools",
+      "linkedResourceId": null,
+      "profession": "woodcutter",
+      "usedByBuildings": [
+        "toolmaker",
+        "woodcutter"
+      ],
+      "descriptionCs": "Ocelová kácecí sekera s jasanovým topůrkem pro dřevorubce.",
+      "sprite": {
+        "filename": "tool_axe.png",
+        "webPublicPath": "/sprites/tools/tool_axe.png",
+        "webRepoPath": "Game/public/sprites/tools/tool_axe.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Tools/tool_axe",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Tools/tool_axe.png",
+        "widthPx": 256,
+        "heightPx": 237,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "tool_pickaxe",
+      "names": {
+        "cs": "Hornický krumpáč",
+        "en": "Miner's Pickaxe"
+      },
+      "category": "tool_weapon",
+      "subfolder": "tools",
+      "linkedResourceId": null,
+      "profession": "miner",
+      "usedByBuildings": [
+        "toolmaker",
+        "stonecutter",
+        "coal_mine",
+        "iron_mine",
+        "gold_mine"
+      ],
+      "descriptionCs": "Těžký oboustranný železný krumpáč pro kameníky a horníky v dolech.",
+      "sprite": {
+        "filename": "tool_pickaxe.png",
+        "webPublicPath": "/sprites/tools/tool_pickaxe.png",
+        "webRepoPath": "Game/public/sprites/tools/tool_pickaxe.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Tools/tool_pickaxe",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Tools/tool_pickaxe.png",
+        "widthPx": 256,
+        "heightPx": 251,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "tool_saw",
+      "names": {
+        "cs": "Tesařská rámová pila",
+        "en": "Carpenter's Saw"
+      },
+      "category": "tool_weapon",
+      "subfolder": "tools",
+      "linkedResourceId": null,
+      "profession": "carpenter",
+      "usedByBuildings": [
+        "toolmaker",
+        "sawmill"
+      ],
+      "descriptionCs": "Tradiční dřevěná rámová pila s napnutým ozubeným ocelovým listem pro pilu.",
+      "sprite": {
+        "filename": "tool_saw.png",
+        "webPublicPath": "/sprites/tools/tool_saw.png",
+        "webRepoPath": "Game/public/sprites/tools/tool_saw.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Tools/tool_saw",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Tools/tool_saw.png",
+        "widthPx": 256,
+        "heightPx": 250,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "tool_scythe",
+      "names": {
+        "cs": "Žňová kosa",
+        "en": "Farmer's Scythe"
+      },
+      "category": "tool_weapon",
+      "subfolder": "tools",
+      "linkedResourceId": null,
+      "profession": "farmer",
+      "usedByBuildings": [
+        "toolmaker",
+        "farm"
+      ],
+      "descriptionCs": "Dlouhá zakřivená ocelová kosa s dřevěným kosištěm pro sklizeň obilí na farmě.",
+      "sprite": {
+        "filename": "tool_scythe.png",
+        "webPublicPath": "/sprites/tools/tool_scythe.png",
+        "webRepoPath": "Game/public/sprites/tools/tool_scythe.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Tools/tool_scythe",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Tools/tool_scythe.png",
+        "widthPx": 238,
+        "heightPx": 256,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "tool_shovel",
+      "names": {
+        "cs": "Rýč / Lopata",
+        "en": "Forester's Shovel"
+      },
+      "category": "tool_weapon",
+      "subfolder": "tools",
+      "linkedResourceId": null,
+      "profession": "forester",
+      "usedByBuildings": [
+        "toolmaker",
+        "forester",
+        "charcoal_burner"
+      ],
+      "descriptionCs": "Železem okovaný rýč pro lesníka (výsadba stromků) a uhlíře u milíře.",
+      "sprite": {
+        "filename": "tool_shovel.png",
+        "webPublicPath": "/sprites/tools/tool_shovel.png",
+        "webRepoPath": "Game/public/sprites/tools/tool_shovel.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Tools/tool_shovel",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Tools/tool_shovel.png",
+        "widthPx": 246,
+        "heightPx": 256,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "tool_hammer",
+      "names": {
+        "cs": "Kovářské kladivo a kleště",
+        "en": "Blacksmith Hammer & Tongs"
+      },
+      "category": "tool_weapon",
+      "subfolder": "tools",
+      "linkedResourceId": null,
+      "profession": "weaponsmith",
+      "usedByBuildings": [
+        "toolmaker",
+        "armory",
+        "iron_smelter"
+      ],
+      "descriptionCs": "Kovářské kladivo zkřížené s výhňovými kleštěmi pro zbrojíře, nástrojáře a stavitele.",
+      "sprite": {
+        "filename": "tool_hammer.png",
+        "webPublicPath": "/sprites/tools/tool_hammer.png",
+        "webRepoPath": "Game/public/sprites/tools/tool_hammer.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Tools/tool_hammer",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Tools/tool_hammer.png",
+        "widthPx": 250,
+        "heightPx": 256,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "tool_fishing_rod",
+      "names": {
+        "cs": "Rybářský prut a podběrák",
+        "en": "Fishing Rod & Net"
+      },
+      "category": "tool_weapon",
+      "subfolder": "tools",
+      "linkedResourceId": null,
+      "profession": "fisherman",
+      "usedByBuildings": [
+        "toolmaker",
+        "fisherman"
+      ],
+      "descriptionCs": "Dřevěný prut se splávkem a pleteným podběrákem pro rybáře.",
+      "sprite": {
+        "filename": "tool_fishing_rod.png",
+        "webPublicPath": "/sprites/tools/tool_fishing_rod.png",
+        "webRepoPath": "Game/public/sprites/tools/tool_fishing_rod.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Tools/tool_fishing_rod",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Tools/tool_fishing_rod.png",
+        "widthPx": 246,
+        "heightPx": 256,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "weapon_sword",
+      "names": {
+        "cs": "Rytířský meč",
+        "en": "Knight's Broadsword"
+      },
+      "category": "tool_weapon",
+      "subfolder": "tools",
+      "linkedResourceId": null,
+      "profession": "soldier",
+      "usedByBuildings": [
+        "armory",
+        "barracks"
+      ],
+      "descriptionCs": "Leštěný ocelový meč s mosaznou záštitou a koženou rukojetí pro pěchotu.",
+      "sprite": {
+        "filename": "weapon_sword.png",
+        "webPublicPath": "/sprites/tools/weapon_sword.png",
+        "webRepoPath": "Game/public/sprites/tools/weapon_sword.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Tools/weapon_sword",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Tools/weapon_sword.png",
+        "widthPx": 249,
+        "heightPx": 256,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "weapon_shield",
+      "names": {
+        "cs": "Královský štít a halapartna",
+        "en": "Royal Shield & Halberd"
+      },
+      "category": "tool_weapon",
+      "subfolder": "tools",
+      "linkedResourceId": null,
+      "profession": "soldier",
+      "usedByBuildings": [
+        "armory",
+        "barracks",
+        "guardhouse",
+        "watchtower",
+        "fortress"
+      ],
+      "descriptionCs": "Erbovní červenozlatý štít s halapartnou pro posádky strážnic a pevností.",
+      "sprite": {
+        "filename": "weapon_shield.png",
+        "webPublicPath": "/sprites/tools/weapon_shield.png",
+        "webRepoPath": "Game/public/sprites/tools/weapon_shield.png",
+        "unityResourcesLoadPath": "Sprites/Objects/Tools/weapon_shield",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/Tools/weapon_shield.png",
+        "widthPx": 241,
+        "heightPx": 256,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "deposit_coal",
+      "names": {
+        "cs": "Ložisko uhlí (skalní sloj)",
+        "en": "Coal Vein Outcrop"
+      },
+      "category": "world_node",
+      "subfolder": "world",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "coal_mine"
+      ],
+      "descriptionCs": "Mapový skalní výchoz s odhalenými lesklými černými slojemi kamenného uhlí.",
+      "sprite": {
+        "filename": "deposit_coal.png",
+        "webPublicPath": "/sprites/world/deposit_coal.png",
+        "webRepoPath": "Game/public/sprites/world/deposit_coal.png",
+        "unityResourcesLoadPath": "Sprites/Objects/World/deposit_coal",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/World/deposit_coal.png",
+        "widthPx": 384,
+        "heightPx": 301,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "deposit_iron",
+      "names": {
+        "cs": "Ložisko železné rudy",
+        "en": "Iron Vein Outcrop"
+      },
+      "category": "world_node",
+      "subfolder": "world",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "iron_mine"
+      ],
+      "descriptionCs": "Mapový skalní masiv prostoupený rezavě červenými žilami železné rudy.",
+      "sprite": {
+        "filename": "deposit_iron.png",
+        "webPublicPath": "/sprites/world/deposit_iron.png",
+        "webRepoPath": "Game/public/sprites/world/deposit_iron.png",
+        "unityResourcesLoadPath": "Sprites/Objects/World/deposit_iron",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/World/deposit_iron.png",
+        "widthPx": 384,
+        "heightPx": 299,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "deposit_gold",
+      "names": {
+        "cs": "Ložisko zlaté rudy",
+        "en": "Gold Vein Outcrop"
+      },
+      "category": "world_node",
+      "subfolder": "world",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "gold_mine"
+      ],
+      "descriptionCs": "Mapový žulový a křemenný výchoz s třpytivými žilami ryzího zlata.",
+      "sprite": {
+        "filename": "deposit_gold.png",
+        "webPublicPath": "/sprites/world/deposit_gold.png",
+        "webRepoPath": "Game/public/sprites/world/deposit_gold.png",
+        "unityResourcesLoadPath": "Sprites/Objects/World/deposit_gold",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/World/deposit_gold.png",
+        "widthPx": 384,
+        "heightPx": 300,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "field_grain_young",
+      "names": {
+        "cs": "Obilné pole (rostoucí)",
+        "en": "Growing Green Wheat Field"
+      },
+      "category": "world_node",
+      "subfolder": "world",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "farm"
+      ],
+      "descriptionCs": "Izometrické políčko zorané půdy s čerstvě vzešlými zelenými stébly mladého obilí kolem farmy.",
+      "sprite": {
+        "filename": "field_grain_young.png",
+        "webPublicPath": "/sprites/world/field_grain_young.png",
+        "webRepoPath": "Game/public/sprites/world/field_grain_young.png",
+        "unityResourcesLoadPath": "Sprites/Objects/World/field_grain_young",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/World/field_grain_young.png",
+        "widthPx": 384,
+        "heightPx": 258,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "field_grain_ripe",
+      "names": {
+        "cs": "Obilné pole (zralé ke sklizni)",
+        "en": "Ripe Golden Wheat Field"
+      },
+      "category": "world_node",
+      "subfolder": "world",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "farm"
+      ],
+      "descriptionCs": "Izometrické políčko hustého zlatého obilí připraveného ke sklizni kosou.",
+      "sprite": {
+        "filename": "field_grain_ripe.png",
+        "webPublicPath": "/sprites/world/field_grain_ripe.png",
+        "webRepoPath": "Game/public/sprites/world/field_grain_ripe.png",
+        "unityResourcesLoadPath": "Sprites/Objects/World/field_grain_ripe",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/World/field_grain_ripe.png",
+        "widthPx": 384,
+        "heightPx": 290,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "tree_stump",
+      "names": {
+        "cs": "Pokácený pařez",
+        "en": "Felled Tree Stump"
+      },
+      "category": "world_node",
+      "subfolder": "world",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "woodcutter",
+        "forester"
+      ],
+      "descriptionCs": "Čerstvě pokácený mechový dubový pařez s letokruhy a třískami po práci dřevorubce.",
+      "sprite": {
+        "filename": "tree_stump.png",
+        "webPublicPath": "/sprites/world/tree_stump.png",
+        "webRepoPath": "Game/public/sprites/world/tree_stump.png",
+        "unityResourcesLoadPath": "Sprites/Objects/World/tree_stump",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/World/tree_stump.png",
+        "widthPx": 320,
+        "heightPx": 221,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "sign_geologist",
+      "names": {
+        "cs": "Cedulka geologa (naleziště)",
+        "en": "Geologist Mineral Signpost"
+      },
+      "category": "world_node",
+      "subfolder": "world",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "coal_mine",
+        "iron_mine",
+        "gold_mine"
+      ],
+      "descriptionCs": "Klasická dřevěná průzkumná cedulka zapíchnutá v kamení označující objevenou rudnou žílu v horách.",
+      "sprite": {
+        "filename": "sign_geologist.png",
+        "webPublicPath": "/sprites/world/sign_geologist.png",
+        "webRepoPath": "Game/public/sprites/world/sign_geologist.png",
+        "unityResourcesLoadPath": "Sprites/Objects/World/sign_geologist",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/World/sign_geologist.png",
+        "widthPx": 225,
+        "heightPx": 320,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "border_milestone",
+      "names": {
+        "cs": "Hraniční kámen a cestní vlajka",
+        "en": "Royal Border Stone & Flag"
+      },
+      "category": "world_node",
+      "subfolder": "world",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "headquarters",
+        "guardhouse",
+        "watchtower",
+        "fortress"
+      ],
+      "descriptionCs": "Kamenný hraniční patník s královskou stuhou a vlajkou pro vyznačení území a křižovatek.",
+      "sprite": {
+        "filename": "border_milestone.png",
+        "webPublicPath": "/sprites/world/border_milestone.png",
+        "webRepoPath": "Game/public/sprites/world/border_milestone.png",
+        "unityResourcesLoadPath": "Sprites/Objects/World/border_milestone",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/World/border_milestone.png",
+        "widthPx": 313,
+        "heightPx": 340,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    },
+    {
+      "id": "ship_cog",
+      "names": {
+        "cs": "Středověká obchodní loď (koga)",
+        "en": "Medieval Hanseatic Trade Ship"
+      },
+      "category": "world_node",
+      "subfolder": "world",
+      "linkedResourceId": null,
+      "profession": null,
+      "usedByBuildings": [
+        "harbor"
+      ],
+      "descriptionCs": "Dřevěná námořní obchodní koga s pruhovanou plachtou a nákladem sudů pro přístav a expedice.",
+      "sprite": {
+        "filename": "ship_cog.png",
+        "webPublicPath": "/sprites/world/ship_cog.png",
+        "webRepoPath": "Game/public/sprites/world/ship_cog.png",
+        "unityResourcesLoadPath": "Sprites/Objects/World/ship_cog",
+        "unityRepoPath": "Assets/_Project/Resources/Sprites/Objects/World/ship_cog.png",
+        "widthPx": 399,
+        "heightPx": 420,
+        "format": "RGBA8_PNG_TRANSPARENT"
+      }
+    }
+  ],
+  "existingEnvironmentAndUnits": [
+    {
+      "id": "tree_oak",
+      "status": "existing",
+      "names": {
+        "cs": "Dub (letní)",
+        "en": "Oak Tree"
+      },
+      "category": "existing_environment",
+      "sprite": {
+        "filename": "tree_oak.png",
+        "webPublicPath": "/sprites/environment/tree_oak.png",
+        "webRepoPath": "Game/public/sprites/environment/tree_oak.png",
+        "unityResourcesLoadPath": "Sprites/Environment/tree_oak",
+        "widthPx": 511,
+        "heightPx": 487
+      }
+    },
+    {
+      "id": "tree_oak_deep",
+      "status": "existing",
+      "names": {
+        "cs": "Dub (tmavý)",
+        "en": "Deep Forest Oak"
+      },
+      "category": "existing_environment",
+      "sprite": {
+        "filename": "tree_oak_deep.png",
+        "webPublicPath": "/sprites/environment/tree_oak_deep.png",
+        "webRepoPath": "Game/public/sprites/environment/tree_oak_deep.png",
+        "unityResourcesLoadPath": "Sprites/Environment/tree_oak_deep",
+        "widthPx": 470,
+        "heightPx": 525
+      }
+    },
+    {
+      "id": "tree_oak_warm",
+      "status": "existing",
+      "names": {
+        "cs": "Dub (zlatavý)",
+        "en": "Warm Sunlit Oak"
+      },
+      "category": "existing_environment",
+      "sprite": {
+        "filename": "tree_oak_warm.png",
+        "webPublicPath": "/sprites/environment/tree_oak_warm.png",
+        "webRepoPath": "Game/public/sprites/environment/tree_oak_warm.png",
+        "unityResourcesLoadPath": "Sprites/Environment/tree_oak_warm",
+        "widthPx": 531,
+        "heightPx": 467
+      }
+    },
+    {
+      "id": "tree_spruce",
+      "status": "existing",
+      "names": {
+        "cs": "Smrk",
+        "en": "Spruce Tree"
+      },
+      "category": "existing_environment",
+      "sprite": {
+        "filename": "tree_spruce.png",
+        "webPublicPath": "/sprites/environment/tree_spruce.png",
+        "webRepoPath": "Game/public/sprites/environment/tree_spruce.png",
+        "unityResourcesLoadPath": "Sprites/Environment/tree_spruce",
+        "widthPx": 324,
+        "heightPx": 512
+      }
+    },
+    {
+      "id": "tree_spruce_dark",
+      "status": "existing",
+      "names": {
+        "cs": "Smrk (horský)",
+        "en": "Dark Mountain Spruce"
+      },
+      "category": "existing_environment",
+      "sprite": {
+        "filename": "tree_spruce_dark.png",
+        "webPublicPath": "/sprites/environment/tree_spruce_dark.png",
+        "webRepoPath": "Game/public/sprites/environment/tree_spruce_dark.png",
+        "unityResourcesLoadPath": "Sprites/Environment/tree_spruce_dark",
+        "widthPx": 324,
+        "heightPx": 512
+      }
+    },
+    {
+      "id": "bush_wild",
+      "status": "existing",
+      "names": {
+        "cs": "Lesní keř",
+        "en": "Wild Bush"
+      },
+      "category": "existing_environment",
+      "sprite": {
+        "filename": "bush_wild.png",
+        "webPublicPath": "/sprites/environment/bush_wild.png",
+        "webRepoPath": "Game/public/sprites/environment/bush_wild.png",
+        "unityResourcesLoadPath": "Sprites/Environment/bush_wild",
+        "widthPx": 384,
+        "heightPx": 274
+      }
+    },
+    {
+      "id": "rock_quarry",
+      "status": "existing",
+      "names": {
+        "cs": "Skalní výchoz (kámen)",
+        "en": "Stone Quarry Outcrop"
+      },
+      "category": "existing_environment",
+      "sprite": {
+        "filename": "rock_quarry.png",
+        "webPublicPath": "/sprites/environment/rock_quarry.png",
+        "webRepoPath": "Game/public/sprites/environment/rock_quarry.png",
+        "unityResourcesLoadPath": "Sprites/Environment/rock_quarry",
+        "widthPx": 512,
+        "heightPx": 406
+      }
+    },
+    {
+      "id": "carrier",
+      "status": "existing",
+      "names": {
+        "cs": "Osadník / Nosič",
+        "en": "Settler Carrier"
+      },
+      "category": "existing_unit",
+      "sprite": {
+        "filename": "carrier.png",
+        "webPublicPath": "/sprites/units/carrier.png",
+        "webRepoPath": "Game/public/sprites/units/carrier.png",
+        "unityResourcesLoadPath": "Sprites/Characters/carrier",
+        "widthPx": 113,
+        "heightPx": 256
+      }
+    }
+  ]
+}
