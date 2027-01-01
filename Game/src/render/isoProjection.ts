@@ -6,9 +6,9 @@ export const TILE_H = 29;
 export const ELEV_PX = 16;
 
 export interface CameraState {
-  x: number;    // World isometric X at screen center
-  y: number;    // World isometric Y at screen center
-  zoom: number; // 0.45 .. 2.2
+  x: number;
+  y: number;
+  zoom: number;
 }
 
 export interface ScreenPoint {
@@ -49,9 +49,6 @@ export function screenToIso(sx: number, sy: number, cam: CameraState, viewW: num
   };
 }
 
-/**
- * Accurate elevation-aware screen -> grid raycast using 4 fixed-point height iterations.
- */
 export function screenToGrid(
   sx: number,
   sy: number,

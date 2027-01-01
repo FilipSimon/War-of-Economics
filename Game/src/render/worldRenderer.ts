@@ -14,6 +14,11 @@ import {
   type CameraState,
   type ScreenPoint
 } from './isoProjection.ts';
+import {
+  drawAnimatedSettler,
+  type SettlerAction,
+  type SettlerProfession
+} from './settlerRenderer.ts';
 import type { SpriteAtlas } from './spriteAtlas.ts';
 import type { BakedTerrain } from './terrainBaker.ts';
 
@@ -820,8 +825,6 @@ export class WorldRenderer {
   }
 
   private collectCarrierDrawables(out: DrawableItem[], timeSec: number): void {
-    const img = this.atlas.carrier;
-
     for (const seg of this.engine.roads.allSegments) {
       const pts = this.getRoadCurve(seg);
       if (pts.length < 2) continue;
@@ -829,11 +832,10 @@ export class WorldRenderer {
       const c = seg.carrier;
       const { pos, tangent } = evaluatePolyline(pts, c.progress);
       const isWalking = c.state !== 'idle_center';
-      const bob = isWalking ? Math.abs(Math.sin(timeSec * 11 + c.id)) * 2.2 : 0;
 
       const moveSign = c.targetProgress >= c.progress ? 1 : -1;
-      const velX = tangent.x * moveSign;
-      const flip = isWalking ? velX < -0.01 : !c.facingRight;
+      const dirX = isWalking ? tangent.x * moveSign : c.facingRight ? 1 : -1;
+      const dirY = isWalking ? tangent.y * moveSign : 0.25; // Idle carriers face gently toward camera!
 
       const pathFloat = c.progress * (seg.pathCells.length - 1);
       const i0 = Math.max(0, Math.min(seg.pathCells.length - 1, Math.floor(pathFloat)));
@@ -842,26 +844,28 @@ export class WorldRenderer {
       const gx = seg.pathCells[i0].x * (1 - frac) + seg.pathCells[i1].x * frac + 0.5;
       const gy = seg.pathCells[i0].y * (1 - frac) + seg.pathCells[i1].y * frac + 0.5;
 
-      const drawH = 24;
-      const drawW = drawH * (img.width / img.height);
+      const action: SettlerAction = !isWalking ? 'idle' : c.carriedGood ? 'carry' : 'walk';
 
       out.push({
         depth: gx + gy + 0.16,
         draw: (ctx) => {
-          drawDirectionalShadow(ctx, pos.x + 3, pos.y + 1, 7, 3.2, 0.34);
-          drawAnchoredSprite(ctx, img, pos.x, pos.y - bob + 2, drawW, drawH, flip);
-
-          if (c.carriedGood) {
-            const carryOffsetX = flip ? -5 : 5;
-            drawCargoIcon(ctx, c.carriedGood.resourceId, pos.x + carryOffsetX, pos.y - 11 - bob, 1.0);
-          }
+          drawAnimatedSettler(ctx, {
+            x: pos.x,
+            y: pos.y + 1,
+            profession: 'carrier',
+            action,
+            dirX,
+            dirY,
+            timeSec,
+            variantId: c.id,
+            cargo: c.carriedGood ? c.carriedGood.resourceId : null
+          });
         }
       });
     }
   }
 
   private collectFieldWorkerDrawables(out: DrawableItem[], timeSec: number): void {
-    const img = this.atlas.carrier;
     const world = this.engine.world;
 
     for (const b of this.engine.economy.buildings) {
@@ -870,34 +874,85 @@ export class WorldRenderer {
 
       const elev = world.sampleElevation(fw.wx, fw.wy);
       const pos = gridToIso(fw.wx, fw.wy, elev);
-      const isWalking = fw.state === 'walking_out' || fw.state === 'walking_back';
-      const bob = isWalking ? Math.abs(Math.sin(timeSec * 10 + b.id * 2.3)) * 2.2 : 0;
-      const flip = !fw.facingRight;
 
-      const drawH = 24;
-      const drawW = drawH * (img.width / img.height);
+      const profession: SettlerProfession =
+        b.blueprint.id === 'woodcutter'
+          ? 'woodcutter'
+          : b.blueprint.id === 'forester'
+            ? 'forester'
+            : b.blueprint.id === 'stonecutter'
+              ? 'stonecutter'
+              : 'fisherman';
+
+      let action: SettlerAction = 'walk';
+      let dirX = 1;
+      let dirY = 0.2;
+
+      if (fw.state === 'walking_out') {
+        const destIso = gridToIso(fw.targetX, fw.targetY, world.sampleElevation(fw.targetX, fw.targetY));
+        const startIso = gridToIso(fw.startX, fw.startY, world.sampleElevation(fw.startX, fw.startY));
+        dirX = destIso.x - startIso.x;
+        dirY = destIso.y - startIso.y;
+        action = 'walk';
+      } else if (fw.state === 'walking_back') {
+        const destIso = gridToIso(fw.targetX, fw.targetY, world.sampleElevation(fw.targetX, fw.targetY));
+        const startIso = gridToIso(fw.startX, fw.startY, world.sampleElevation(fw.startX, fw.startY));
+        dirX = startIso.x - destIso.x;
+        dirY = startIso.y - destIso.y;
+        action = fw.carryingResource ? 'carry' : 'walk';
+      } else if (fw.state === 'working') {
+        if (profession === 'woodcutter') action = 'chop';
+        else if (profession === 'forester') action = 'plant';
+        else if (profession === 'stonecutter') action = 'mine';
+        else action = 'fish';
+
+        // Aim worker directly toward target tree, boulder, or open river water!
+        if (profession === 'fisherman' && fw.targetCell) {
+          // Find adjacent water cell so rod & bobber always cast out over the river!
+          let waterGx = fw.targetCell.x - 1 + 0.5;
+          let waterGy = fw.targetCell.y + 0.5;
+          const dirs = [
+            [-1, 0],
+            [1, 0],
+            [0, -1],
+            [0, 1],
+            [-1, -1],
+            [-1, 1]
+          ];
+          for (const [dx, dy] of dirs) {
+            const wc = world.tryGetCell(fw.targetCell.x + dx, fw.targetCell.y + dy);
+            if (wc && wc.terrain === 'water') {
+              waterGx = wc.x + 0.5;
+              waterGy = wc.y + 0.5;
+              break;
+            }
+          }
+          const wIso = gridToIso(waterGx, waterGy, WATER_LEVEL);
+          dirX = wIso.x - pos.x;
+          dirY = 0.25; // Keep fisherman in 3/4 side-front profile for crisp straw hat & rod view
+        } else if (fw.targetCell) {
+          const tGx = fw.targetCell.x + 0.5;
+          const tGy = fw.targetCell.y + 0.5;
+          const tIso = gridToIso(tGx, tGy, world.sampleElevation(tGx, tGy));
+          dirX = tIso.x - pos.x;
+          dirY = tIso.y - pos.y;
+        }
+      }
 
       out.push({
         depth: fw.wx + fw.wy + 0.15,
         draw: (ctx) => {
-          drawDirectionalShadow(ctx, pos.x + 3, pos.y + 1, 7, 3.2, 0.34);
-          drawAnchoredSprite(ctx, img, pos.x, pos.y - bob + 2, drawW, drawH, flip);
-
-          if (fw.state === 'working') {
-            // Subtle tool swing / work dust particles!
-            const swing = Math.sin(timeSec * 13 + b.id) * 4;
-            ctx.save();
-            ctx.strokeStyle = b.blueprint.id === 'forester' ? '#78c850' : '#e6d5b8';
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(pos.x + (flip ? -5 : 5), pos.y - 13);
-            ctx.lineTo(pos.x + (flip ? -11 : 11), pos.y - 16 + swing);
-            ctx.stroke();
-            ctx.restore();
-          } else if (fw.carryingResource) {
-            const ox = flip ? -5 : 5;
-            drawCargoIcon(ctx, fw.carryingResource, pos.x + ox, pos.y - 11 - bob, 1.0);
-          }
+          drawAnimatedSettler(ctx, {
+            x: pos.x,
+            y: pos.y + 1,
+            profession,
+            action,
+            dirX,
+            dirY,
+            timeSec,
+            variantId: b.id * 11,
+            cargo: fw.carryingResource
+          });
         }
       });
     }

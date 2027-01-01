@@ -31,7 +31,6 @@ export class MinimapRenderer {
       y: (isoY - this.terrain.originIsoY) * sy
     });
 
-    // Roads on minimap
     ctx.strokeStyle = 'rgba(232, 198, 128, 0.85)';
     ctx.lineWidth = 1.4;
     for (const seg of this.engine.roads.allSegments) {
@@ -46,7 +45,6 @@ export class MinimapRenderer {
       ctx.stroke();
     }
 
-    // Buildings on minimap
     for (const b of this.engine.economy.buildings) {
       const cx = b.origin.x + b.blueprint.footprintW * 0.5;
       const cy = b.origin.y + b.blueprint.footprintH * 0.5;
@@ -56,7 +54,6 @@ export class MinimapRenderer {
       ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
     }
 
-    // Current camera viewport box
     const halfW = (viewW * 0.5) / cam.zoom;
     const halfH = (viewH * 0.5) / cam.zoom;
     const tl = toMini(cam.x - halfW, cam.y - halfH);

@@ -204,7 +204,7 @@ async function bootstrap() {
       return;
     }
 
-    const clickedFlag = findFlagNearCell(engine, cell.x, cell.y);
+    const clickedFlag = findFlagOrBuildingEntrance(engine, cell.x, cell.y);
     if (uiState.selectedFlagId !== null) {
       const target = clickedFlag ? clickedFlag.coord : cell;
       if (clickedFlag && clickedFlag.id === uiState.selectedFlagId) {
@@ -259,7 +259,7 @@ async function bootstrap() {
     uiState.hoveredCell = cell;
 
     if (uiState.selectedFlagId !== null && cell) {
-      const nearFlag = findFlagNearCell(engine, cell.x, cell.y);
+      const nearFlag = findFlagOrBuildingEntrance(engine, cell.x, cell.y);
       const target = nearFlag ? nearFlag.coord : cell;
       uiState.roadPreviewPath = engine.roads.previewRoadPath(uiState.selectedFlagId, target);
     } else {
@@ -358,6 +358,18 @@ function findFlagNearCell(engine: GameEngine, x: number, y: number) {
   return null;
 }
 
+function findFlagOrBuildingEntrance(engine: GameEngine, x: number, y: number) {
+  const nearFlag = findFlagNearCell(engine, x, y);
+  if (nearFlag) return nearFlag;
+  // Clicking/hovering directly on any building while dragging a road snaps automatically to its front Flag!
+  const b = engine.economy.getBuildingAtCell(x, y);
+  if (b) {
+    return engine.roads.getFlag(b.entranceFlagId);
+  }
+  return null;
+}
+
 bootstrap().catch((err) => {
   console.error('Bootstrap failed:', err);
 });
+

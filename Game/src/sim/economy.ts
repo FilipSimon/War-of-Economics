@@ -138,19 +138,19 @@ export class EconomySystem {
       garrisonCount: isDone && bp.garrisonMax ? bp.garrisonMax : 0,
       fieldWorker: hasOutdoorWorker
         ? {
-            state: 'inside',
-            wx: doorX,
-            wy: doorY,
-            startX: doorX,
-            startY: doorY,
-            targetX: doorX,
-            targetY: doorY,
-            targetCell: null,
-            progress: 0,
-            timer: 0,
-            carryingResource: null,
-            facingRight: true
-          }
+          state: 'inside',
+          wx: doorX,
+          wy: doorY,
+          startX: doorX,
+          startY: doorY,
+          targetX: doorX,
+          targetY: doorY,
+          targetCell: null,
+          progress: 0,
+          timer: 0,
+          carryingResource: null,
+          facingRight: true
+        }
         : null
     };
 
@@ -284,8 +284,19 @@ export class EconomySystem {
 
       b.state = 'active';
       fw.targetCell = { x: target.x, y: target.y };
-      fw.targetX = target.x + 0.5;
-      fw.targetY = target.y + 0.5;
+      const rawTx = target.x + 0.5;
+      const rawTy = target.y + 0.5;
+      if (bp.gatherKind === 'water_fish') {
+        fw.targetX = rawTx;
+        fw.targetY = rawTy;
+      } else {
+        // Stand right beside the tree trunk or boulder face rather than inside its center!
+        const dx = fw.startX - rawTx;
+        const dy = fw.startY - rawTy;
+        const len = Math.max(0.01, Math.hypot(dx, dy));
+        fw.targetX = rawTx + (dx / len) * 0.44;
+        fw.targetY = rawTy + (dy / len) * 0.44;
+      }
       fw.progress = 0;
       fw.carryingResource = null;
       fw.state = 'walking_out';
@@ -309,7 +320,8 @@ export class EconomySystem {
 
     if (fw.state === 'working') {
       fw.timer += dt;
-      if (fw.timer >= 2.0) {
+      const workDur = bp.gatherKind === 'water_fish' ? 3.6 : 2.6;
+      if (fw.timer >= workDur) {
         // Harvest resource node
         if (fw.targetCell && bp.gatherKind !== 'water_fish') {
           const cell = this.world.tryGetCell(fw.targetCell.x, fw.targetCell.y);
@@ -615,3 +627,4 @@ export class EconomySystem {
     b.productivityPct = Math.round((sum / b.recentCycles.length) * 100);
   }
 }
+

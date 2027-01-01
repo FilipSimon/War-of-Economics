@@ -161,3 +161,4 @@ export class GameHud {
     this.elInspector.classList.add('hidden');
   }
 }
+

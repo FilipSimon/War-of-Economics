@@ -156,3 +156,4 @@ export type PlacementResult =
   | 'blocked'
   | 'slope_too_steep'
   | 'entrance_blocked';
+

@@ -38,10 +38,7 @@ export function findGridPath(
   gScore[startIdx] = 0;
   fScore[startIdx] = heuristic(start.x, start.y);
 
-  // Simple binary min-heap on open indices
   const heap: number[] = [startIdx];
-  const inOpen = new Uint8Array(size);
-  inOpen[startIdx] = 1;
 
   const push = (node: number) => {
     heap.push(node);
@@ -106,7 +103,6 @@ export function findGridPath(
       if (closed[nIdx]) continue;
       if (!isPassable(nx, ny)) continue;
 
-      // Prevent diagonal corner cutting
       if (d.dx !== 0 && d.dy !== 0) {
         if (!isPassable(cx + d.dx, cy) || !isPassable(cx, cy + d.dy)) continue;
       }
@@ -116,7 +112,6 @@ export function findGridPath(
         cameFrom[nIdx] = current;
         gScore[nIdx] = tentative;
         fScore[nIdx] = tentative + heuristic(nx, ny);
-        inOpen[nIdx] = 1;
         push(nIdx);
       }
     }
