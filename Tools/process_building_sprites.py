@@ -59,7 +59,7 @@ def cutout_white_bg(im: Image.Image, target_px: int, pad: int = 6) -> Image.Imag
     labeled_holes, num_holes = ndimage.label(bg_strict & (~ext_bg), structure=struct8)
     if num_holes > 0:
         counts = np.bincount(labeled_holes.ravel())
-        big_hole_labels = np.where(counts >= 22)[0]
+        big_hole_labels = np.where(counts >= 6)[0]
         big_hole_labels = big_hole_labels[big_hole_labels != 0]
         if len(big_hole_labels) > 0:
             hole_mask = np.isin(labeled_holes, big_hole_labels)

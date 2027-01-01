@@ -8,21 +8,20 @@ Tento dokument slouží jako kompletní, strojově i lidsky čitelná specifikac
 
 | Soubor / Složka | Účel pro AI a engine |
 | --- | --- |
-| `Game/public/sprites/buildings/*.png` | **21 hotových průhledných RGBA PNG spritů** (`640 px` pro `2×2`, `768 px` pro `3×3`, jednotný malířský 2.5D izometrický styl, čisté alfa oříznutí). |
-| `Assets/_Project/Resources/Sprites/Buildings/*.png` | Stejných **21 RGBA PNG spritů + `.png.meta`** synchronizovaných pro Unity URP (`Resources.Load<Texture2D>("Sprites/Buildings/<id>")`). |
+| `Game/public/sprites/buildings/*.png` | **Všech 31 hotových průhledných RGBA PNG spritů** (`640 px` pro `2×2`, `768 px` pro `3×3`, jednotný malířský 2.5D izometrický styl, čisté alfa oříznutí). |
+| `Assets/_Project/Resources/Sprites/Buildings/*.png` | Stejných **31 RGBA PNG spritů + `.png.meta`** synchronizovaných pro Unity URP (`Resources.Load<Texture2D>("Sprites/Buildings/<id>")`). |
 | `Game/public/sprites/buildings/manifest.json` | **Strojově čitelný JSON manifest všech 31 budov a 20 surovin** (přesné rozměry v pixelech, poměry stran, izometrické kotvy, pozice komínů, vstupy/výstupy, terénní pravidla a AI heuristiky). |
-| `Game/src/sim/buildingCatalog.ts` | **Typovaný TypeScript katalog** všech 31 budov (`BUILDING_CATALOG`, `READY_BUILDING_SPRITE_IDS`, `PENDING_SPRITE_FALLBACKS`, `getBuildingScaleBoost`). |
-| `Game/src/render/spriteAtlas.ts` | Automaticky načítá všech **21 hotových PNG spritů** do `atlas.buildings[id]` a pro 10 zbývajících ID nastavuje bezpečný vizuální fallback (žádné `404` chyby při vývoji). |
+| `Game/src/sim/buildingCatalog.ts` | **Typovaný TypeScript katalog** všech 31 budov (`BUILDING_CATALOG`, `READY_BUILDING_SPRITE_IDS`, `getBuildingScaleBoost`). |
+| `Game/src/render/spriteAtlas.ts` | Automaticky načítá všech **31 hotových PNG spritů** do `atlas.buildings[id]`, takže jakákoliv budova aktivovaná v simulaci se okamžitě vykreslí. |
 | `Tools/process_building_sprites.py` | **CLI nástroj pro alfa ořez a zápis do manifestu** — z libovolného nového renderu na bílém pozadí (`#FFFFFF`) jedním příkazem vytvoří oříznutý RGBA PNG pro Web i Unity a aktualizuje `manifest.json`. |
 
 ---
 
 ## 2. Přehled všech 31 budov
 
-### Stav spritů
+### Stav spritů (31 / 31 kompletních)
 - **`existing` (7 budov)** — původní sprity ponechány **beze změny** (`headquarters`, `woodcutter`, `forester`, `sawmill`, `stonecutter`, `fisherman`, `guardhouse`) a chybějící 3 dosynchronizovány i do Unity.
-- **`generated` (14 budov)** — nově vygenerované a čistě oříznuté 2.5D izometrické RGBA PNG sprity (`well`, `farm`, `hunter`, `pig_farm`, `slaughterhouse`, `coal_mine`, `iron_mine`, `gold_mine`, `iron_smelter`, `storehouse`, `donkey_farm`, `watchtower`, `barracks`, `fortress`).
-- **`pending_sprite_quota` (10 budov)** — kompletně připravená datová specifikace + přednastavený fallback sprite v `spriteAtlas.ts` + připravené prompty níže v sekci 6 (při generování narazil model Nano Banana na 5h limit kvóty účtu).
+- **`generated` (24 budov)** — nově vygenerované a čistě oříznuté 2.5D izometrické RGBA PNG sprity (`well`, `farm`, `windmill`, `bakery`, `hunter`, `pig_farm`, `slaughterhouse`, `brewery`, `coal_mine`, `iron_mine`, `gold_mine`, `charcoal_burner`, `iron_smelter`, `toolmaker`, `armory`, `mint`, `storehouse`, `donkey_farm`, `market`, `harbor`, `watchtower`, `barracks`, `fortress`, `catapult`).
 
 | ID (`snake_case`) | Název (CZ / EN) | Stav spritu | Půdorys | Cena stavby | Vstupy → Výstupy | Role / Poznámka pro AI |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -35,28 +34,28 @@ Tento dokument slouží jako kompletní, strojově i lidsky čitelná specifikac
 | `guardhouse` | Strážnice / Guardhouse | `existing` ✅ | `2×2` | `2 planks, 3 stone` | Posádka `3`, `radius: 13` | Vojenská budova Tier 1 |
 | `well` | Studna / Water Well | `generated` ✅ | `2×2` | `2 planks, 2 stone` | Podzemní voda → `1 water` | Zásobuje pekárnu, pivovar, vepřín a chov oslů |
 | `farm` | Farma / Grain Farm | `generated` ✅ | `3×3` | `4 planks, 3 stone` | Pole → `1 grain` | Pěstuje obilí na loukách (`radius: 7`) |
-| `windmill` | Větrný mlýn / Windmill | `pending_quota` ⏳ | `2×2` | `3 planks, 3 stone` | `1 grain` → `1 flour` | Fallback sprite: `sawmill.png` |
-| `bakery` | Pekárna / Bakery | `pending_quota` ⏳ | `2×2` | `2 planks, 3 stone` | `1 flour + 1 water` → `2 bread` | Fallback sprite: `slaughterhouse.png` |
+| `windmill` | Větrný mlýn / Windmill | `generated` ✅ | `2×2` | `3 planks, 3 stone` | `1 grain` → `1 flour` | Mele obilí na mouku pro pekárnu |
+| `bakery` | Pekárna / Bakery | `generated` ✅ | `2×2` | `2 planks, 3 stone` | `1 flour + 1 water` → `2 bread` | Hlavní vydatný zdroj jídla pro horské doly |
 | `hunter` | Lovecká chata / Hunter | `generated` ✅ | `2×2` | `2 planks` | Zvěř → `1 meat` | Raný zdroj masa u lesa (`radius: 13`) |
 | `pig_farm` | Vepřín / Pig Farm | `generated` ✅ | `3×3` | `3 planks, 3 stone` | `1 grain + 1 water` → `1 pigs` | Chov vepřů pro řeznictví |
 | `slaughterhouse` | Řeznictví / Butcher | `generated` ✅ | `2×2` | `2 planks, 3 stone` | `1 pigs` → `2 meat` | Vydatné maso pro železné a zlaté doly |
-| `brewery` | Pivovar / Brewery | `pending_quota` ⏳ | `2×2` | `3 planks, 2 stone` | `1 grain + 1 water` → `1 beer` | Pivo pro rekrutování vojáků (fallback: `storehouse`) |
+| `brewery` | Pivovar / Brewery | `generated` ✅ | `2×2` | `3 planks, 2 stone` | `1 grain + 1 water` → `1 beer` | Vaří pivo nutné pro výcvik vojáků v kasárnách |
 | `coal_mine` | Uhelný důl / Coal Mine | `generated` ✅ | `2×2` | `4 planks` | `1 jídlo` → `2 coal` | Horský důl (`coal_vein`), vyžaduje `fish`/`bread`/`meat` |
 | `iron_mine` | Železný důl / Iron Mine | `generated` ✅ | `2×2` | `4 planks` | `1 jídlo` → `1 iron_ore` | Horský důl (`iron_vein`), vyžaduje jídlo |
 | `gold_mine` | Zlatý důl / Gold Mine | `generated` ✅ | `2×2` | `4 planks` | `1 jídlo` → `1 gold_ore` | Horský důl (`gold_vein`), vyžaduje jídlo |
-| `charcoal_burner` | Uhlíř (Milíř) / Charcoal | `pending_quota` ⏳ | `2×2` | `2 planks, 1 stone` | `2 timber` → `1 coal` | Obnovitelné uhlí ze dřeva (fallback: `woodcutter`) |
+| `charcoal_burner` | Uhlíř (Milíř) / Charcoal | `generated` ✅ | `2×2` | `2 planks, 1 stone` | `2 timber` → `1 coal` | Obnovitelné dřevěné uhlí ze dřeva |
 | `iron_smelter` | Slévárna železa / Smelter | `generated` ✅ | `2×2` | `2 planks, 3 stone` | `1 iron_ore + 1 coal` → `1 iron_bars` | Taví železnou rudu na ingoty |
-| `toolmaker` | Nástrojář / Toolmaker | `pending_quota` ⏳ | `2×2` | `3 planks, 2 stone` | `1 iron_bars + 1 planks` → `1 tools` | Výroba nástrojů (fallback: `iron_smelter`) |
-| `armory` | Zbrojírna / Armory | `pending_quota` ⏳ | `2×2` | `2 planks, 4 stone` | `1 iron_bars + 1 coal` → `1 weapons` | Meče a štíty pro kasárna (fallback: `iron_smelter`) |
-| `mint` | Mincovna / Royal Mint | `pending_quota` ⏳ | `2×2` | `2 planks, 4 stone` | `1 gold_ore + 1 coal` → `1 gold_coins` | Zlaté mince pro povyšování vojáků (fallback: `stonecutter`) |
+| `toolmaker` | Nástrojář / Toolmaker | `generated` ✅ | `2×2` | `3 planks, 2 stone` | `1 iron_bars + 1 planks` → `1 tools` | Výroba nástrojů pro nové profese osadníků |
+| `armory` | Zbrojírna / Armory | `generated` ✅ | `2×2` | `2 planks, 4 stone` | `1 iron_bars + 1 coal` → `1 weapons` | Ková meče a štíty pro kasárna |
+| `mint` | Mincovna / Royal Mint | `generated` ✅ | `2×2` | `2 planks, 4 stone` | `1 gold_ore + 1 coal` → `1 gold_coins` | Razí zlaté mince pro povyšování vojáků |
 | `storehouse` | Skladiště / Storehouse | `generated` ✅ | `3×3` | `4 planks, 4 stone` | Regionální sklad a nosiči | Odlehčuje dopravní špičky u Hradu |
 | `donkey_farm` | Chov oslů / Donkey Farm | `generated` ✅ | `3×3` | `4 planks, 3 stone` | `1 grain + 1 water` → `1 donkeys` | Soumaři zdvojnásobující kapacitu dlážděných cest |
-| `market` | Tržiště / Marketplace | `pending_quota` ⏳ | `3×3` | `4 planks, 4 stone` | Směna surovin / karavany | Fallback sprite: `storehouse.png` |
-| `harbor` | Přístav / Harbor | `pending_quota` ⏳ | `3×3` | `5 planks, 5 stone` | Námořní logistika u pobřeží | Vyžaduje pobřeží (fallback: `storehouse`) |
+| `market` | Tržiště / Marketplace | `generated` ✅ | `3×3` | `4 planks, 4 stone` | Směna surovin / karavany | Obchodní uzel pro výměnu přebytků |
+| `harbor` | Přístav / Harbor | `generated` ✅ | `3×3` | `5 planks, 5 stone` | Námořní logistika u pobřeží | Vyžaduje pobřeží (`requiresShoreline: true`) |
 | `watchtower` | Strážní věž / Watchtower | `generated` ✅ | `2×2` | `3 planks, 5 stone` | Posádka `6`, `radius: 16` | Vojenská budova Tier 2 |
 | `barracks` | Kasárna / Barracks | `generated` ✅ | `3×3` | `4 planks, 5 stone` | `1 weapons + 1 beer` → `1 soldier` | Výcvik vojáků do hraničních pevností |
 | `fortress` | Pevnost / Fortress | `generated` ✅ | `3×3` | `5 planks, 9 stone` | Posádka `10`, `radius: 22` | Vojenská citadela Tier 3 |
-| `catapult` | Katapult / Catapult | `pending_quota` ⏳ | `2×2` | `4 planks, 5 stone` | `1 stone` → střelba (`radius: 20`) | Obléhací zbraň (fallback: `watchtower`) |
+| `catapult` | Katapult / Catapult | `generated` ✅ | `2×2` | `4 planks, 5 stone` | `1 stone` → střelba (`radius: 20`) | Stacionární obléhací zbraň proti opevněním |
 
 ---
 
@@ -139,29 +138,13 @@ flowchart LR
 
 ---
 
-## 5. Jak dogenerovat zbývajících 10 spritů po obnovení kvóty
+## 5. Jak v budoucnu přidat jakoukoliv další budovu (32+)
 
-Při hromadném generování narazil obrázkový model po 14 nových budovách na 5hodinový limit kvóty (`HTTP 429 RESOURCE_EXHAUSTED`). Jakmile se kvóta obnoví, stačí požádat AI agenta s obrázkovým generátorem:
-
-> *„Dogeneruj zbývajících 10 budov s `spriteAvailable: false` podle `BUILDINGS_CATALOG.md` a prožeň je přes `Tools/process_building_sprites.py`."*
-
-Pro každý vygenerovaný surový obrázek na čistě bílém pozadí (`#FFFFFF`) stačí spustit:
+Pro libovolný nový izometrický render na čistě bílém pozadí (`#FFFFFF`) stačí spustit:
 
 ```bash
 uv run --with pillow --with numpy --with scipy python3 Tools/process_building_sprites.py \
   --src /cesta/k/renderu.jpg --id <id_budovy> --size <640_pro_2x2_nebo_768_pro_3x3>
 ```
 
-Skript automaticky odstraní bílé pozadí i vnitřní bílé průhledy mezi trámy, odstraní bílý lem na poloprůhledných hranách, uloží PNG do `Game/public/sprites/buildings/<id>.png` i `Assets/_Project/Resources/Sprites/Buildings/<id>.png` (+ `.meta`) a přepne `spriteAvailable: true` v `Game/public/sprites/buildings/manifest.json`.
-
-### Připravená zadání pro zbylých 10 budov (stejný styl jako `forester.png` / `headquarters.png`, čisté `#FFFFFF` pozadí, bez postav a bez kouře):
-1. **`windmill` (`640 px`, `2×2`)**: Octagonal stone-base and half-timbered medieval European windmill with conical terracotta-shingle cap, four wooden-lattice canvas sails completely inside frame, leaning millstone, and white flour sacks on organic dirt-cobble-grass island.
-2. **`bakery` (`640 px`, `2×2`)**: Cozy half-timbered medieval bakery with brick oven chimney, glowing brick bread oven under front timber awning, wooden baker's peel, white flour sacks, and wicker baskets of golden crusty bread loaves on organic cobbled dirt-grass base.
-3. **`brewery` (`640 px`, `2×2`)**: Half-timbered medieval brewhouse with steep terracotta roof, open-sided timber shed revealing a polished copper brewing kettle over brickwork, stacked oak beer casks, grain sacks, and green hops vines on organic cobbled dirt-grass base.
-4. **`charcoal_burner` (`640 px`, `2×2`)**: Rustic wood-shingled charcoal burner's hut beside a domed earth-and-turf medieval charcoal kiln mound (`milíř`) braced with timber stakes, stacked cordwood logs, shovel, and baskets of black charcoal lumps on earthy base.
-5. **`toolmaker` (`640 px`, `2×2`)**: Artisan half-timbered workshop with open timber porch forge, iron anvil on oak stump, sandstone grindstone wheel, wooden workbench, and rack displaying finished axes, pickaxes, saws, and scythes on cobbled dirt-grass base.
-6. **`armory` (`640 px`, `2×2`)**: Fortified stone-and-timber medieval weaponsmith armory with crenellated stone accent, glowing forge canopy, water barrel, heavy anvil, and racks of steel broadswords, halberds, and crimson-gold heraldic shields on cobbled dirt-grass base.
-7. **`mint` (`640 px`, `2×2`)**: Ornate dressed-stone medieval royal mint guildhouse with steep blue-slate roof, arched leaded windows, ironbound vault door, crimson-gold royal crest, covered side portico with screw coining press, scales, and chest of gleaming gold coins.
-8. **`market` (`768 px`, `3×3`)**: Vibrant 3x3 cobbled medieval market square on isometric diamond island with central octagonal timber-and-stone guild weigh-house bell pavilion surrounded by three crimson-gold and cream canvas merchant stalls laden with crates, barrels, baskets, cloth bolts, and brass scales.
-9. **`harbor` (`768 px`, `3×3`)**: Sturdy 3x3 medieval coastal stone-and-half-timbered harbor customs warehouse on a dressed-stone isometric quay with oak pier pilings along lower-right edge, rotating wooden cargo crane, iron bollards with coiled ropes, anchor, crates, and barrels on pure `#FFFFFF` background.
-10. **`catapult` (`640 px`, `2×2`)**: Fortified medieval stone-and-timber siege bastion platform with heavy oak-and-iron torsion catapult (mangonel) on a timber swivel ring, low stone-and-gabion parapet, neat pyramid of round stone boulders, and small shingled winch shelter on rocky earth-grass base.
+Skript automaticky odstraní bílé pozadí i vnitřní bílé průhledy mezi trámy, odstraní bílý lem na poloprůhledných hranách, uloží PNG do `Game/public/sprites/buildings/<id>.png` i `Assets/_Project/Resources/Sprites/Buildings/<id>.png` (+ `.meta`) a aktualizuje `Game/public/sprites/buildings/manifest.json`.

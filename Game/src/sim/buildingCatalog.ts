@@ -94,7 +94,7 @@ export interface CatalogBuildingEntry {
 }
 
 /**
- * All 21 physical transparent RGBA PNG sprites currently present in `Game/public/sprites/buildings/`.
+ * All 31 physical transparent RGBA PNG sprites present in `Game/public/sprites/buildings/`.
  */
 export const READY_BUILDING_SPRITE_IDS = [
   // 7 original preserved sprites
@@ -105,41 +105,40 @@ export const READY_BUILDING_SPRITE_IDS = [
   'stonecutter',
   'fisherman',
   'guardhouse',
-  // 14 newly generated sprites
+  // 24 newly generated sprites
   'well',
   'farm',
+  'windmill',
+  'bakery',
   'hunter',
   'pig_farm',
   'slaughterhouse',
+  'brewery',
   'coal_mine',
   'iron_mine',
   'gold_mine',
+  'charcoal_burner',
   'iron_smelter',
+  'toolmaker',
+  'armory',
+  'mint',
   'storehouse',
   'donkey_farm',
+  'market',
+  'harbor',
   'watchtower',
   'barracks',
-  'fortress'
+  'fortress',
+  'catapult'
 ] as const;
 
 export type ReadyBuildingSpriteId = (typeof READY_BUILDING_SPRITE_IDS)[number];
 
 /**
- * Temporary visual fallbacks for the 10 blueprints awaiting image-generation quota reset,
- * ensuring zero 404 sprite errors if another AI activates their gameplay logic immediately.
+ * Fallback map for any future experimental blueprints without a dedicated PNG yet.
+ * Currently empty because all 31 catalog buildings have dedicated RGBA PNG sprites.
  */
-export const PENDING_SPRITE_FALLBACKS: Record<string, ReadyBuildingSpriteId> = {
-  windmill: 'sawmill',
-  bakery: 'slaughterhouse',
-  brewery: 'storehouse',
-  charcoal_burner: 'woodcutter',
-  toolmaker: 'iron_smelter',
-  armory: 'iron_smelter',
-  mint: 'stonecutter',
-  market: 'storehouse',
-  harbor: 'storehouse',
-  catapult: 'watchtower'
-};
+export const PENDING_SPRITE_FALLBACKS: Record<string, ReadyBuildingSpriteId> = {};
 
 export const BUILDING_SCALE_BOOST: Record<string, number> = {
   headquarters: 0.55,
@@ -462,8 +461,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
   },
   windmill: {
     id: 'windmill',
-    status: 'pending_sprite_quota',
-    spriteAvailable: false,
+    status: 'generated',
+    spriteAvailable: true,
     implementedInWebSim: false,
     names: { cs: 'Větrný mlýn', en: 'Windmill' },
     category: 'agriculture_food',
@@ -471,8 +470,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
     footprintW: 2,
     footprintH: 2,
     spritePath: '/sprites/buildings/windmill.png',
-    effectiveSpritePath: '/sprites/buildings/sawmill.png',
-    fallbackSpriteId: 'sawmill',
+    effectiveSpritePath: '/sprites/buildings/windmill.png',
+    fallbackSpriteId: null,
     recommendedScaleBoost: 0.54,
     hasChimney: false,
     chimneyOffsetNormalized: null,
@@ -493,8 +492,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
   },
   bakery: {
     id: 'bakery',
-    status: 'pending_sprite_quota',
-    spriteAvailable: false,
+    status: 'generated',
+    spriteAvailable: true,
     implementedInWebSim: false,
     names: { cs: 'Pekárna', en: 'Bakery' },
     category: 'agriculture_food',
@@ -502,8 +501,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
     footprintW: 2,
     footprintH: 2,
     spritePath: '/sprites/buildings/bakery.png',
-    effectiveSpritePath: '/sprites/buildings/slaughterhouse.png',
-    fallbackSpriteId: 'slaughterhouse',
+    effectiveSpritePath: '/sprites/buildings/bakery.png',
+    fallbackSpriteId: null,
     recommendedScaleBoost: 0.52,
     hasChimney: true,
     chimneyOffsetNormalized: { x: 0.55, y: 0.12 },
@@ -622,8 +621,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
   },
   brewery: {
     id: 'brewery',
-    status: 'pending_sprite_quota',
-    spriteAvailable: false,
+    status: 'generated',
+    spriteAvailable: true,
     implementedInWebSim: false,
     names: { cs: 'Pivovar', en: 'Brewery' },
     category: 'agriculture_food',
@@ -631,8 +630,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
     footprintW: 2,
     footprintH: 2,
     spritePath: '/sprites/buildings/brewery.png',
-    effectiveSpritePath: '/sprites/buildings/storehouse.png',
-    fallbackSpriteId: 'storehouse',
+    effectiveSpritePath: '/sprites/buildings/brewery.png',
+    fallbackSpriteId: null,
     recommendedScaleBoost: 0.52,
     hasChimney: true,
     chimneyOffsetNormalized: { x: 0.46, y: 0.11 },
@@ -743,8 +742,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
   },
   charcoal_burner: {
     id: 'charcoal_burner',
-    status: 'pending_sprite_quota',
-    spriteAvailable: false,
+    status: 'generated',
+    spriteAvailable: true,
     implementedInWebSim: false,
     names: { cs: 'Uhlíř (Milíř)', en: 'Charcoal Burner' },
     category: 'mining',
@@ -752,8 +751,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
     footprintW: 2,
     footprintH: 2,
     spritePath: '/sprites/buildings/charcoal_burner.png',
-    effectiveSpritePath: '/sprites/buildings/woodcutter.png',
-    fallbackSpriteId: 'woodcutter',
+    effectiveSpritePath: '/sprites/buildings/charcoal_burner.png',
+    fallbackSpriteId: null,
     recommendedScaleBoost: 0.52,
     hasChimney: true,
     chimneyOffsetNormalized: { x: 0.52, y: 0.24 },
@@ -808,8 +807,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
   },
   toolmaker: {
     id: 'toolmaker',
-    status: 'pending_sprite_quota',
-    spriteAvailable: false,
+    status: 'generated',
+    spriteAvailable: true,
     implementedInWebSim: false,
     names: { cs: 'Nástrojář', en: "Toolmaker's Workshop" },
     category: 'industry_crafting',
@@ -817,8 +816,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
     footprintW: 2,
     footprintH: 2,
     spritePath: '/sprites/buildings/toolmaker.png',
-    effectiveSpritePath: '/sprites/buildings/iron_smelter.png',
-    fallbackSpriteId: 'iron_smelter',
+    effectiveSpritePath: '/sprites/buildings/toolmaker.png',
+    fallbackSpriteId: null,
     recommendedScaleBoost: 0.52,
     hasChimney: true,
     chimneyOffsetNormalized: { x: 0.48, y: 0.12 },
@@ -842,8 +841,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
   },
   armory: {
     id: 'armory',
-    status: 'pending_sprite_quota',
-    spriteAvailable: false,
+    status: 'generated',
+    spriteAvailable: true,
     implementedInWebSim: false,
     names: { cs: 'Zbrojírna', en: 'Weaponsmith / Armory' },
     category: 'industry_crafting',
@@ -851,8 +850,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
     footprintW: 2,
     footprintH: 2,
     spritePath: '/sprites/buildings/armory.png',
-    effectiveSpritePath: '/sprites/buildings/iron_smelter.png',
-    fallbackSpriteId: 'iron_smelter',
+    effectiveSpritePath: '/sprites/buildings/armory.png',
+    fallbackSpriteId: null,
     recommendedScaleBoost: 0.52,
     hasChimney: true,
     chimneyOffsetNormalized: { x: 0.44, y: 0.10 },
@@ -876,8 +875,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
   },
   mint: {
     id: 'mint',
-    status: 'pending_sprite_quota',
-    spriteAvailable: false,
+    status: 'generated',
+    spriteAvailable: true,
     implementedInWebSim: false,
     names: { cs: 'Mincovna', en: 'Royal Mint' },
     category: 'industry_crafting',
@@ -885,8 +884,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
     footprintW: 2,
     footprintH: 2,
     spritePath: '/sprites/buildings/mint.png',
-    effectiveSpritePath: '/sprites/buildings/stonecutter.png',
-    fallbackSpriteId: 'stonecutter',
+    effectiveSpritePath: '/sprites/buildings/mint.png',
+    fallbackSpriteId: null,
     recommendedScaleBoost: 0.52,
     hasChimney: true,
     chimneyOffsetNormalized: { x: 0.52, y: 0.10 },
@@ -975,8 +974,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
   },
   market: {
     id: 'market',
-    status: 'pending_sprite_quota',
-    spriteAvailable: false,
+    status: 'generated',
+    spriteAvailable: true,
     implementedInWebSim: false,
     names: { cs: 'Tržiště', en: 'Marketplace' },
     category: 'logistics_trade',
@@ -984,8 +983,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
     footprintW: 3,
     footprintH: 3,
     spritePath: '/sprites/buildings/market.png',
-    effectiveSpritePath: '/sprites/buildings/storehouse.png',
-    fallbackSpriteId: 'storehouse',
+    effectiveSpritePath: '/sprites/buildings/market.png',
+    fallbackSpriteId: null,
     recommendedScaleBoost: 0.54,
     hasChimney: false,
     chimneyOffsetNormalized: null,
@@ -1006,8 +1005,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
   },
   harbor: {
     id: 'harbor',
-    status: 'pending_sprite_quota',
-    spriteAvailable: false,
+    status: 'generated',
+    spriteAvailable: true,
     implementedInWebSim: false,
     names: { cs: 'Přístav', en: 'Harbor' },
     category: 'logistics_trade',
@@ -1015,8 +1014,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
     footprintW: 3,
     footprintH: 3,
     spritePath: '/sprites/buildings/harbor.png',
-    effectiveSpritePath: '/sprites/buildings/storehouse.png',
-    fallbackSpriteId: 'storehouse',
+    effectiveSpritePath: '/sprites/buildings/harbor.png',
+    fallbackSpriteId: null,
     recommendedScaleBoost: 0.54,
     hasChimney: false,
     chimneyOffsetNormalized: null,
@@ -1140,8 +1139,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
   },
   catapult: {
     id: 'catapult',
-    status: 'pending_sprite_quota',
-    spriteAvailable: false,
+    status: 'generated',
+    spriteAvailable: true,
     implementedInWebSim: false,
     names: { cs: 'Katapult', en: 'Catapult Emplacement' },
     category: 'military',
@@ -1149,8 +1148,8 @@ export const BUILDING_CATALOG: Record<string, CatalogBuildingEntry> = {
     footprintW: 2,
     footprintH: 2,
     spritePath: '/sprites/buildings/catapult.png',
-    effectiveSpritePath: '/sprites/buildings/watchtower.png',
-    fallbackSpriteId: 'watchtower',
+    effectiveSpritePath: '/sprites/buildings/catapult.png',
+    fallbackSpriteId: null,
     recommendedScaleBoost: 0.52,
     hasChimney: false,
     chimneyOffsetNormalized: null,
